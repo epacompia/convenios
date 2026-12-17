@@ -15,7 +15,7 @@ class ProveedorExceptionMapperTest {
         int status = mapper.toResponse(
             new ProveedorException("falla", ProveedorException.BAD_GATEWAY, false, null)).getStatus();
 
-        assertEquals(502, status);
+        assertEquals(500, status);
     }
 
     @Test
@@ -23,6 +23,6 @@ class ProveedorExceptionMapperTest {
         int status = mapper.toResponse(
             new ProveedorException("timeout", ProveedorException.GATEWAY_TIMEOUT, true, null)).getStatus();
 
-        assertEquals(504, status);
+        assertEquals(500, status);
     }
 }

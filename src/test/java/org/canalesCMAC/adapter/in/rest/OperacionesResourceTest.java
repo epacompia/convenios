@@ -17,8 +17,8 @@ class OperacionesResourceTest {
             .body("{\"institucion\":\"ELECTRO_UCAYALI\",\"operador\":\"CONSULTA_PAGO\",\"datos\":{}}")
             .when().post("/api/v1/operaciones")
             .then()
-            .statusCode(400)
-            .body("respuesta.codigo", is("ER"));
+            .statusCode(200)
+            .body("respuesta.codigo", is("20"));
     }
 
     @Test
@@ -28,8 +28,8 @@ class OperacionesResourceTest {
             .body("{\"institucion\":\"ELSE\",\"operador\":\"PAGO_DEUDA\",\"datos\":{}}")
             .when().post("/api/v1/operaciones")
             .then()
-            .statusCode(400)
-            .body("respuesta.codigo", is("ER"));
+            .statusCode(200)
+            .body("respuesta.codigo", is("20"));
     }
 
     @Test
@@ -41,8 +41,8 @@ class OperacionesResourceTest {
                 + "\"datos\":{\"filtro\":{\"datoConsulta\":\"0010681504\"}}}")
             .when().post("/api/v1/operaciones")
             .then()
-            .statusCode(400)
-            .body("respuesta.codigo", is("ER"));
+            .statusCode(200)
+            .body("respuesta.codigo", is("20"));
     }
 
     @Test
@@ -53,7 +53,7 @@ class OperacionesResourceTest {
                 + "\"datos\":{\"filtro\":{\"idProducto\":\"P1\",\"parametrosOperacion\":[]}}}")
             .when().post("/api/v1/operaciones")
             .then()
-            .statusCode(400)
-            .body("respuesta.codigo", is("ER"));
+            .statusCode(200)
+            .body("respuesta.codigo", is("20"));
     }
 }

@@ -107,7 +107,7 @@ public class SealIso8583Codec implements MapeadorOperacion {
         Map<Integer, String> campos = parsear(respuesta.cuerpo());
         String codigo = campos.get(39);
         if (codigo == null || codigo.isBlank()) {
-            codigo = "99";
+            codigo = "31";
         }
         String mensaje = catalogo.mensaje(Institucion.SEAL, codigo, "");
         Map<String, Object> cliente = Mapas.nuevo();

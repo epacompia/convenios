@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import org.canalesCMAC.application.CatalogoCodigosRespuesta;
 import org.canalesCMAC.domain.model.Cabecera;
 import org.canalesCMAC.domain.model.Operador;
 import org.canalesCMAC.domain.model.RecaudacionRequest;
@@ -54,6 +55,9 @@ public class AuditoriaRecaudacion {
 
     @Inject
     SanitizadorDatos sanitizador;
+
+    @Inject
+    CatalogoCodigosRespuesta catalogo;
 
     @ConfigProperty(name = "recaudacion.auditoria.enabled", defaultValue = "true")
     boolean habilitada;
@@ -99,7 +103,10 @@ public class AuditoriaRecaudacion {
             operacion.idAplicacion = cabecera.idAplicacion();
             operacion.codigo = respuesta.codigo();
             operacion.mensaje = respuesta.mensaje();
-            operacion.estado = "00".equals(respuesta.codigo()) ? "OK" : "ERROR";
+            boolean exitoso = catalogo != null
+                ? catalogo.esExitoso(respuesta.codigo())
+                : Set.of("00", "01", "02", "12").contains(respuesta.codigo());
+            operacion.estado = exitoso ? "OK" : "ERROR";
             operacion.duracionMs = duracionMs;
             operacion.requestJson = sanitizador.sanitizar(solicitud);
             operacion.responseJson = sanitizador.sanitizar(respuesta);

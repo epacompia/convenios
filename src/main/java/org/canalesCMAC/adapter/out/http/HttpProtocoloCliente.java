@@ -1,5 +1,8 @@
 package org.canalesCMAC.adapter.out.http;
 
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.UnknownHostException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -7,6 +10,7 @@ import org.apache.camel.CamelExecutionException;
 import org.apache.camel.Exchange;
 import org.apache.camel.ProducerTemplate;
 import org.apache.camel.http.base.HttpOperationFailedException;
+import org.canalesCMAC.application.CatalogoCodigosRespuesta;
 import org.canalesCMAC.application.Convenio;
 import org.canalesCMAC.application.ConvenioRegistro;
 import org.canalesCMAC.application.port.PeticionSalida;
@@ -31,6 +35,9 @@ public abstract class HttpProtocoloCliente implements ProtocoloCliente {
     @Inject
     RegistroTransacciones registroTransacciones;
 
+    @Inject
+    CatalogoCodigosRespuesta catalogo;
+
     @Override
     public RespuestaCruda ejecutar(Convenio convenio, PeticionSalida peticion) {
         Map<String, Object> encabezados = new HashMap<>(registro.autenticacion(convenio.institucion()).encabezados());
@@ -44,6 +51,7 @@ public abstract class HttpProtocoloCliente implements ProtocoloCliente {
         }
         encabezados.put(Exchange.CONTENT_TYPE, peticion.contentType());
         encabezados.putAll(encabezadosPropios(convenio, peticion));
+        encabezados.putAll(peticion.encabezados());
         String url = endpoint(convenio, peticion);
         LOG.debugf("envio a proveedor institucion=%s protocolo=%s url=%s bytesSolicitud=%d",
             convenio.institucion(), protocolo(), url, longitud(peticion.contenido()));
@@ -76,35 +84,85 @@ public abstract class HttpProtocoloCliente implements ProtocoloCliente {
                 return respuesta;
             } catch (CamelExecutionException excepcion) {
                 ProveedorException falla = traducir(convenio, excepcion);
-                if (intento >= totalIntentos || !falla.reintentable()) {
-                    LOG.errorf("fallo de proveedor institucion=%s status=%d intento=%d duracionMs=%d motivo=%s",
-                        convenio.institucion(), falla.status(), intento, milisegundos(inicio), falla.getMessage());
+                boolean reintentable = reintentable(falla);
+                if (intento >= totalIntentos || !reintentable) {
+                    LOG.errorf("fallo de proveedor institucion=%s status=%d codigo=%s intento=%d duracionMs=%d motivo=%s",
+                        convenio.institucion(), falla.status(), falla.codigo(), intento,
+                        milisegundos(inicio), falla.getMessage());
                     throw falla;
                 }
-                LOG.warnf("reintentando proveedor institucion=%s intento=%d/%d duracionMs=%d motivo=%s",
-                    convenio.institucion(), intento, totalIntentos, milisegundos(inicio), falla.getMessage());
+                LOG.warnf("reintentando proveedor institucion=%s codigo=%s intento=%d/%d duracionMs=%d motivo=%s",
+                    convenio.institucion(), falla.codigo(), intento, totalIntentos,
+                    milisegundos(inicio), falla.getMessage());
                 esperar(delay);
             }
         }
+    }
+
+    private boolean reintentable(ProveedorException falla) {
+        if (catalogo != null && falla.codigo() != null) {
+            return catalogo.reintentable(falla.codigo());
+        }
+        return falla.reintentable();
     }
 
     private ProveedorException traducir(Convenio convenio, CamelExecutionException excepcion) {
         Throwable causa = excepcion.getCause() == null ? excepcion : excepcion.getCause();
         if (esTimeout(causa)) {
             return new ProveedorException(
-                "Tiempo de espera agotado con " + convenio.institucion(),
-                ProveedorException.GATEWAY_TIMEOUT, true, causa);
+                "Tiempo de espera agotado con " + convenio.institucion()
+                    + "; no se puede determinar si la operación fue aplicada",
+                ProveedorException.GATEWAY_TIMEOUT, false, causa, "32");
         }
         if (causa instanceof HttpOperationFailedException http) {
             registroTransacciones.proveedorErrorHttp(convenio.institucion().name(),
                 http.getStatusCode(), http.getResponseBody(), excepcion);
+            String codigo = codigoPorStatus(http.getStatusCode());
             return new ProveedorException(
                 "El proveedor " + convenio.institucion() + " respondió con estado " + http.getStatusCode(),
-                ProveedorException.BAD_GATEWAY, false, causa);
+                ProveedorException.BAD_GATEWAY, reintentable(codigo), causa, codigo);
+        }
+        if (esSinConexion(causa)) {
+            return new ProveedorException(
+                "No fue posible conectar con " + convenio.institucion() + ": " + causa.getMessage(),
+                ProveedorException.SERVICE_UNAVAILABLE, true, causa, "30");
         }
         return new ProveedorException(
             "Error de comunicación con " + convenio.institucion() + ": " + causa.getMessage(),
-            ProveedorException.BAD_GATEWAY, false, causa);
+            ProveedorException.BAD_GATEWAY, false, causa, "31");
+    }
+
+    private static String codigoPorStatus(int status) {
+        if (status == 401 || status == 403) {
+            return "22";
+        }
+        if (status == 408) {
+            return "32";
+        }
+        if (status >= 500) {
+            return "30";
+        }
+        if (status >= 400) {
+            return "20";
+        }
+        return "31";
+    }
+
+    private static boolean reintentable(String codigo) {
+        return "30".equals(codigo);
+    }
+
+    private static boolean esSinConexion(Throwable causa) {
+        Throwable actual = causa;
+        while (actual != null) {
+            if (actual instanceof ConnectException
+                || actual instanceof UnknownHostException
+                || actual instanceof NoRouteToHostException) {
+                return true;
+            }
+            actual = actual.getCause();
+        }
+        return false;
     }
 
     private boolean esTimeout(Throwable causa) {
@@ -126,7 +184,7 @@ public abstract class HttpProtocoloCliente implements ProtocoloCliente {
         } catch (InterruptedException interrupcion) {
             Thread.currentThread().interrupt();
             throw new ProveedorException(
-                "Reintento interrumpido", ProveedorException.BAD_GATEWAY, false, interrupcion);
+                "Reintento interrumpido", ProveedorException.BAD_GATEWAY, false, interrupcion, "31");
         }
     }
 

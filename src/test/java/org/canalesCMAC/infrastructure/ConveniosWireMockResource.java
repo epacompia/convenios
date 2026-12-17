@@ -2,6 +2,7 @@ package org.canalesCMAC.infrastructure;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -119,7 +120,10 @@ public class ConveniosWireMockResource implements QuarkusTestResourceLifecycleMa
             "<FechaVencimiento>2026-10-10</FechaVencimiento>" +
             "<FechaVencimientoRSP>2026-10-10</FechaVencimientoRSP>");
         elseServer.stubFor(post(urlPathEqualTo("/wApiCobranzaLinea/SCobranza.svc"))
+            .withHeader("SOAPAction", equalTo("\"http://tempuri.org/ISCobranza/ConsultaDeuda\""))
             .withRequestBody(containing("<els:ConsultaDeuda>"))
+            .withRequestBody(containing("<els:consultaDeudaPeticion>"))
+            .withRequestBody(containing("<wsc:DatoConsulta>"))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-Type", "text/xml; charset=utf-8")
                 .withBody(respuesta)));
@@ -136,10 +140,29 @@ public class ConveniosWireMockResource implements QuarkusTestResourceLifecycleMa
             "<MontoPago>23.10</MontoPago>" +
             "<FechaRegistroPago>2026-09-22 22:30:00</FechaRegistroPago>");
         elseServer.stubFor(post(urlPathEqualTo("/wApiCobranzaLinea/SCobranza.svc"))
+            .withHeader("SOAPAction", equalTo("\"http://tempuri.org/ISCobranza/PagoDeuda\""))
             .withRequestBody(containing("<els:PagoDeuda>"))
+            .withRequestBody(containing("<els:pagoDeudaPeticion>"))
+            .withRequestBody(containing("<wsc:CodigoComprobante>"))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-Type", "text/xml; charset=utf-8")
                 .withBody(respuesta)));
+        elseServer.stubFor(post(urlPathEqualTo("/wApiCobranzaLinea/SCobranza.svc"))
+            .withHeader("SOAPAction", equalTo("\"http://tempuri.org/ISCobranza/ConsultaPago\""))
+            .withRequestBody(containing("<els:ConsultaPago>"))
+            .withRequestBody(containing("<els:consultaPagoPeticion>"))
+            .withRequestBody(containing("<wsc:CodigoComprobante>"))
+            .willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "text/xml; charset=utf-8")
+                .withBody(soap("ConsultaPagoResponse",
+                    "<CodigoMensajeRetornoConsultaPago>0</CodigoMensajeRetornoConsultaPago>"
+                    + "<MensajeRetornoConsultaPago>CORRECTO</MensajeRetornoConsultaPago>"
+                    + "<IdentificadorTransaccion>TX-100</IdentificadorTransaccion>"
+                    + "<CodigoIdentificadorPago>20180425001000003</CodigoIdentificadorPago>"
+                    + "<CodigoComprobante>2018001000000294383</CodigoComprobante>"
+                    + "<CodigoSuministro>10010681504</CodigoSuministro>"
+                    + "<MontoPago>23.10</MontoPago>"
+                    + "<FechaRegistroPago>2026-09-22 22:30:00</FechaRegistroPago>"))));
     }
 
     private void stubElseExtornoPago() {
@@ -153,7 +176,10 @@ public class ConveniosWireMockResource implements QuarkusTestResourceLifecycleMa
             "<MontoExtorno>23.10</MontoExtorno>" +
             "<FechaRegistroExtorno>2026-09-22 22:31:00</FechaRegistroExtorno>");
         elseServer.stubFor(post(urlPathEqualTo("/wApiCobranzaLinea/SCobranza.svc"))
+            .withHeader("SOAPAction", equalTo("\"http://tempuri.org/ISCobranza/ExtornoPago\""))
             .withRequestBody(containing("<els:ExtornoPago>"))
+            .withRequestBody(containing("<els:extornoPagoPeticion>"))
+            .withRequestBody(containing("<wsc:CodigoComprobante>"))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-Type", "text/xml; charset=utf-8")
                 .withBody(respuesta)));
@@ -238,10 +264,15 @@ public class ConveniosWireMockResource implements QuarkusTestResourceLifecycleMa
     }
 
     private void configurarPayToPeru() {
+        String respuesta = "{\"berror\":false,\"cmensaje\":\"OK\",\"ncodigo_pago\":123,"
+            + "\"cnro_documento\":\"12345678\",\"cnombres\":\"JUAN\",\"capellidos\":\"PEREZ\","
+            + "\"cemail\":\"juan@example.com\",\"nimporte\":10.5,\"nmoneda\":1,\"cconcepto\":\"RECIBO\"}";
         payToPeruServer.stubFor(post(urlPathEqualTo("/cmac/consulta_pago"))
-            .willReturn(okJson("{\"berror\":false,\"cmensaje\":\"OK\",\"ncodigo_pago\":123,"
-                + "\"cnro_documento\":\"12345678\",\"cnombres\":\"JUAN\",\"capellidos\":\"PEREZ\","
-                + "\"cemail\":\"juan@example.com\",\"nimporte\":10.5,\"nmoneda\":1,\"cconcepto\":\"RECIBO\"}")));
+            .willReturn(okJson(respuesta)));
+        payToPeruServer.stubFor(post(urlPathEqualTo("/cmac/notificacion_pago"))
+            .willReturn(okJson(respuesta)));
+        payToPeruServer.stubFor(post(urlPathEqualTo("/cmac/confirmacion_pago"))
+            .willReturn(okJson(respuesta)));
     }
 
     private void configurarUnsAac() {

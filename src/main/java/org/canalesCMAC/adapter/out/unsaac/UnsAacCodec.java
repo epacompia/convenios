@@ -111,9 +111,16 @@ public class UnsAacCodec implements MapeadorOperacion {
             if ("M01".equalsIgnoreCase(codresp)) {
                 throw new ProveedorException(
                     "UNSAAC error interno: " + (mensaje == null ? "sin detalle" : mensaje),
-                    ProveedorException.BAD_GATEWAY, false, null);
+                    ProveedorException.BAD_GATEWAY, false, null, "31");
             }
-            String codigo = exito ? "00" : ("M02".equalsIgnoreCase(codresp) ? "01" : "99");
+            String codigo;
+            if (exito) {
+                codigo = "00";
+            } else if ("M02".equalsIgnoreCase(codresp)) {
+                codigo = peticion.operador() == Operador.VERIFICAR_PAGO ? "12" : "20";
+            } else {
+                codigo = "31";
+            }
             String objeto = texto(raiz, "objeto");
             Map<String, Object> cliente = new LinkedHashMap<>();
             Map<String, Object> transaccion = new LinkedHashMap<>();
@@ -157,7 +164,7 @@ public class UnsAacCodec implements MapeadorOperacion {
         } catch (JsonProcessingException e) {
             throw new ProveedorException(
                 "Respuesta UNSAAC inválida: " + e.getMessage(),
-                ProveedorException.BAD_GATEWAY, false, e);
+                ProveedorException.BAD_GATEWAY, false, e, "31");
         }
     }
 
@@ -273,7 +280,7 @@ public class UnsAacCodec implements MapeadorOperacion {
         if (objeto == null || objeto.isBlank()) {
             throw new ProveedorException(
                 "UNSAAC no devolvió el detalle de órdenes pagadas",
-                ProveedorException.BAD_GATEWAY, false, null);
+                ProveedorException.BAD_GATEWAY, false, null, "31");
         }
         String lista = descifrar(objeto);
         List<Map<String, Object>> deudas = new ArrayList<>();
@@ -352,14 +359,14 @@ public class UnsAacCodec implements MapeadorOperacion {
         if (objeto == null || objeto.isBlank()) {
             throw new ProveedorException(
                 "UNSAAC no devolvió el objeto esperado",
-                ProveedorException.BAD_GATEWAY, false, null);
+                ProveedorException.BAD_GATEWAY, false, null, "31");
         }
         try {
             return objectMapper.readTree(descifrar(objeto));
         } catch (JsonProcessingException e) {
             throw new ProveedorException(
                 "UNSAAC devolvió un objeto cifrado inválido",
-                ProveedorException.BAD_GATEWAY, false, e);
+                ProveedorException.BAD_GATEWAY, false, e, "31");
         }
     }
 
@@ -369,7 +376,7 @@ public class UnsAacCodec implements MapeadorOperacion {
         } catch (RuntimeException e) {
             throw new ProveedorException(
                 "No se pudo descifrar la respuesta de UNSAAC",
-                ProveedorException.BAD_GATEWAY, false, e);
+                ProveedorException.BAD_GATEWAY, false, e, "31");
         }
     }
 

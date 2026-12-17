@@ -141,7 +141,7 @@ abstract class AbstractUnivContinentalCodec implements MapeadorOperacion {
 
     private static String normalizarCodigo(String codigo) {
         if (codigo == null || codigo.isBlank()) {
-            return "00";
+            return "31";
         }
         return "00000".equals(codigo) || "00".equals(codigo) ? "00" : codigo;
     }

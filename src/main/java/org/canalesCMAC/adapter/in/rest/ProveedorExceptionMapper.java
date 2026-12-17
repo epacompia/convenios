@@ -1,8 +1,7 @@
 package org.canalesCMAC.adapter.in.rest;
 
+import org.canalesCMAC.application.CatalogoCodigosRespuesta;
 import org.canalesCMAC.domain.exception.ProveedorException;
-import org.canalesCMAC.domain.model.Cabecera;
-import org.canalesCMAC.domain.model.RecaudacionResponse;
 import org.jboss.logging.Logger;
 
 import jakarta.inject.Inject;
@@ -18,19 +17,16 @@ public class ProveedorExceptionMapper implements ExceptionMapper<ProveedorExcept
     @Inject
     SolicitudContexto contexto;
 
+    @Inject
+    CatalogoCodigosRespuesta catalogo;
+
     @Override
     public Response toResponse(ProveedorException excepcion) {
-        LOG.errorf("fallo de proveedor status=%d mensaje=%s", excepcion.status(), excepcion.getMessage());
-        return Response.status(excepcion.status())
-            .entity(error(excepcion.getMessage()))
-            .build();
-    }
-
-    private RecaudacionResponse error(String mensaje) {
-        if (contexto == null) {
-            return RecaudacionResponse.error(null, null, Cabecera.generar(), mensaje);
-        }
-        return RecaudacionResponse.error(contexto.institucion(), contexto.operador(),
-            contexto.cabecera(), mensaje);
+        String codigo = excepcion.codigo() != null
+            ? excepcion.codigo()
+            : (excepcion.reintentable() ? "30" : "31");
+        LOG.errorf("fallo de proveedor status=%d codigo=%s mensaje=%s",
+            excepcion.status(), codigo, excepcion.getMessage());
+        return RespuestaError.construir(contexto, catalogo, codigo, excepcion.getMessage());
     }
 }

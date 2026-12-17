@@ -9,11 +9,18 @@ public class ProveedorException extends RuntimeException {
 
     private final int status;
     private final boolean reintentable;
+    private final String codigo;
 
     public ProveedorException(String mensaje, int status, boolean reintentable, Throwable causa) {
+        this(mensaje, status, reintentable, causa, null);
+    }
+
+    public ProveedorException(String mensaje, int status, boolean reintentable,
+                              Throwable causa, String codigo) {
         super(mensaje, causa);
         this.status = status;
         this.reintentable = reintentable;
+        this.codigo = codigo;
     }
 
     public int status() {
@@ -22,5 +29,13 @@ public class ProveedorException extends RuntimeException {
 
     public boolean reintentable() {
         return reintentable;
+    }
+
+    /**
+     * Código normalizado del catálogo (20, 22, 30, 31, 32...). Puede ser null
+     * cuando la excepción se construye sin clasificación explícita.
+     */
+    public String codigo() {
+        return codigo;
     }
 }

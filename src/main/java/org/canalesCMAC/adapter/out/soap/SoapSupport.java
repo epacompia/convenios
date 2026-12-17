@@ -48,6 +48,39 @@ public final class SoapSupport {
         }
     }
 
+    public static String sobrePeticion(String namespace, String operacion, String peticion,
+                                       String namespaceDatos, Map<String, String> parametros) {
+        try {
+            XMLOutputFactory factory = XMLOutputFactory.newFactory();
+            StringWriter salida = new StringWriter();
+            XMLStreamWriter writer = factory.createXMLStreamWriter(salida);
+            writer.writeStartDocument("UTF-8", "1.0");
+            writer.writeStartElement(PREFIJO_SOAP, "Envelope", ENVELOPE_NS);
+            writer.writeNamespace(PREFIJO_SOAP, ENVELOPE_NS);
+            writer.writeNamespace(PREFIJO_ELEMENTO, namespace);
+            writer.writeNamespace("wsc", namespaceDatos);
+            writer.writeStartElement(PREFIJO_SOAP, "Header", ENVELOPE_NS);
+            writer.writeEndElement();
+            writer.writeStartElement(PREFIJO_SOAP, "Body", ENVELOPE_NS);
+            writer.writeStartElement(PREFIJO_ELEMENTO, operacion, namespace);
+            writer.writeStartElement(PREFIJO_ELEMENTO, peticion, namespace);
+            for (Map.Entry<String, String> campo : parametros.entrySet()) {
+                writer.writeStartElement("wsc", campo.getKey(), namespaceDatos);
+                writer.writeCharacters(campo.getValue() == null ? "" : campo.getValue());
+                writer.writeEndElement();
+            }
+            writer.writeEndElement();
+            writer.writeEndElement();
+            writer.writeEndElement();
+            writer.writeEndElement();
+            writer.writeEndDocument();
+            writer.close();
+            return salida.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("No se pudo construir el sobre SOAP", e);
+        }
+    }
+
     public static NodoXml cuerpo(String xml) {
         try {
             XMLInputFactory factory = XMLInputFactory.newFactory();

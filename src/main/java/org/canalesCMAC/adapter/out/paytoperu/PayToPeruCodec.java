@@ -109,9 +109,9 @@ public class PayToPeruCodec implements MapeadorOperacion {
                 || (!root.has("berror") && !root.has("cmensaje") && !root.has("ncodigo_pago"))) {
                 throw new ProveedorException(
                     "Respuesta de PAYTOPERU sin estructura reconocible",
-                    ProveedorException.BAD_GATEWAY, false, null);
+                    ProveedorException.BAD_GATEWAY, false, null, "31");
             }
-            String codigo = root.path("berror").asBoolean() ? "01" : "00";
+            String codigo = root.path("berror").asBoolean() ? "20" : "00";
             String mensaje = texto(root, "cmensaje");
             return RecaudacionResponse.de(
                 Institucion.PAYTOPERU,

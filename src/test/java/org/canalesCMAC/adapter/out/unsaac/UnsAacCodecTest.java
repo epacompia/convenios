@@ -148,7 +148,7 @@ class UnsAacCodecTest {
         RecaudacionResponse salida = codec.interpretar(new RespuestaCruda(200, respuesta),
             peticion(Operador.VERIFICAR_PAGO, Map.of("transacciones", List.of())));
 
-        assertEquals("01", salida.codigo());
+        assertEquals("12", salida.codigo());
         Map<String, Object> tx = salida.transacciones().get(0);
         assertEquals("PAGADO", tx.get("estado"));
         assertEquals(2, ((List<?>) tx.get("deudas")).size());

@@ -120,11 +120,11 @@ public class MunicipalidadCuscoCodec implements MapeadorOperacion {
 
     private static String normalizarCodigo(String codigo) {
         if (codigo == null || codigo.isBlank()) {
-            return "99";
+            return "31";
         }
         return switch (codigo.trim().toLowerCase()) {
             case "ok", "00" -> "00";
-            case "error" -> "01";
+            case "error" -> "20";
             default -> codigo;
         };
     }

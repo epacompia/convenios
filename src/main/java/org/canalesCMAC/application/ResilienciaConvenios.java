@@ -120,7 +120,7 @@ public class ResilienciaConvenios {
             if (ahora < abiertoHasta) {
                 throw new ProveedorException(
                     "Circuito abierto para " + institucion + "; reintente más tarde",
-                    ProveedorException.SERVICE_UNAVAILABLE, false, null);
+                    ProveedorException.SERVICE_UNAVAILABLE, false, null, "30");
             }
             if (!semiabierto) {
                 semiabierto = true;
@@ -133,7 +133,7 @@ public class ResilienciaConvenios {
             }
             throw new ProveedorException(
                 "Circuito semiabierto para " + institucion + "; hay una prueba en curso",
-                ProveedorException.SERVICE_UNAVAILABLE, false, null);
+                ProveedorException.SERVICE_UNAVAILABLE, false, null, "30");
         }
 
         private synchronized void exito() {
@@ -193,7 +193,7 @@ public class ResilienciaConvenios {
             if (usados >= permisosPorSegundo) {
                 throw new ProveedorException(
                     "Límite de peticiones excedido para " + institucion,
-                    ProveedorException.TOO_MANY_REQUESTS, true, null);
+                    ProveedorException.TOO_MANY_REQUESTS, true, null, "30");
             }
             usados++;
         }
@@ -217,13 +217,13 @@ public class ResilienciaConvenios {
                 if (!semaforo.tryAcquire(esperaMs, TimeUnit.MILLISECONDS)) {
                     throw new ProveedorException(
                         "Capacidad concurrente agotada para " + institucion,
-                        ProveedorException.SERVICE_UNAVAILABLE, true, null);
+                        ProveedorException.SERVICE_UNAVAILABLE, true, null, "30");
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new ProveedorException(
                     "Espera de capacidad interrumpida para " + institucion,
-                    ProveedorException.SERVICE_UNAVAILABLE, false, e);
+                    ProveedorException.SERVICE_UNAVAILABLE, false, e, "30");
             }
         }
 

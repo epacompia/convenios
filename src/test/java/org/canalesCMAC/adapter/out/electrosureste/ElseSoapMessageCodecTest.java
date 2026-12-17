@@ -26,11 +26,15 @@ class ElseSoapMessageCodecTest {
     void serializaConsultaDeudaComoSoap() {
         RecaudacionRequest peticion = new RecaudacionRequest(Institucion.ELSE, Operador.CONSULTA_DEUDA,
             Map.of("datoConsulta", "0010681504", "tipoConsulta", "1"));
-        String soap = codec.construir(peticion).contenido();
-        assertTrue(soap.contains("ConsultaDeuda"));
-        assertTrue(soap.contains("<els:DatoConsulta>0010681504</els:DatoConsulta>"));
-        assertTrue(soap.contains("<els:TipoConsulta>1</els:TipoConsulta>"));
-        assertTrue(soap.contains("<els:UsuarioConsulta>usuarioentidadfinan</els:UsuarioConsulta>"));
+        var salida = codec.construir(peticion);
+        String soap = salida.contenido();
+        assertTrue(soap.contains("xmlns:wsc=\"http://schemas.datacontract.org/2004/07/wsCobranzaSIELSE\""));
+        assertTrue(soap.contains("<els:ConsultaDeuda>"));
+        assertTrue(soap.contains("<els:consultaDeudaPeticion>"));
+        assertTrue(soap.contains("<wsc:DatoConsulta>0010681504</wsc:DatoConsulta>"));
+        assertTrue(soap.contains("<wsc:TipoConsulta>1</wsc:TipoConsulta>"));
+        assertTrue(soap.contains("<wsc:UsuarioConsulta>usuarioentidadfinan</wsc:UsuarioConsulta>"));
+        assertEquals("\"http://tempuri.org/ISCobranza/ConsultaDeuda\"", salida.encabezados().get("SOAPAction"));
     }
 
     @Test

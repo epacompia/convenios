@@ -86,6 +86,22 @@ class OperacionesE2eTest {
     }
 
     @Test
+    void elseConsultaPagoFlujoCompleto() {
+        given()
+            .contentType(ContentType.JSON)
+            .body("{\"institucion\":\"ELSE\",\"operador\":\"CONSULTA_PAGO\",\"datos\":{"
+                + "\"filtro\":{\"numeroComprobante\":\"2018001000000294383\","
+                + "\"numeroSuministro\":\"10010681504\"},"
+                + "\"transaccion\":[{\"identificadorTransaccion\":\"TX-100\",\"monto\":\"23.10\"}]}}")
+            .when().post("/api/v1/operaciones")
+            .then()
+            .statusCode(200)
+            .body("respuesta.codigo", is("00"))
+            .body("respuesta.transaccion[0].identificadorPago", is("20180425001000003"))
+            .body("respuesta.transaccion[0].monto", is(23.10f));
+    }
+
+    @Test
     void elseExtornoPagoFlujoCompleto() {
         given()
             .contentType(ContentType.JSON)
@@ -160,18 +176,7 @@ class OperacionesE2eTest {
     }
 
     @Test
-    void electroUcayaliErrorDelProveedorDevuelve502() {
-        given()
-            .contentType(ContentType.JSON)
-            .body("{\"institucion\":\"ELECTRO_UCAYALI\",\"operador\":\"EXTORNO_PAGO\",\"datos\":{"
-                + "\"filtro\":{\"numeroSuministro\":\"800006812\","
-                + "\"numeroComprobante\":\"201800100000\"},"
-                + "\"transaccion\":[{\"monto\":\"19423.00\","
-                + "\"fechaOperacion\":\"2026-10-14T10:30:00\"}]}}")
-            .when().post("/api/v1/operaciones")
-            .then()
-            .statusCode(502)
-            .body("respuesta.codigo", is("ER"));
+    void electroUcayaliErrorDelProveedorDevuelve500() { given() .contentType(ContentType.JSON) .body("{\"institucion\":\"ELECTRO_UCAYALI\",\"operador\":\"EXTORNO_PAGO\",\"datos\":{" + "\"filtro\":{\"numeroSuministro\":\"800006812\"," + "\"numeroComprobante\":\"201800100000\"}," + "\"transaccion\":[{\"monto\":\"19423.00\"," + "\"fechaOperacion\":\"2026-10-14T10:30:00\"}]}}") .when().post("/api/v1/operaciones") .then() .statusCode(500) .body("respuesta.codigo", is("30"));
     }
 
     @Test
@@ -184,6 +189,22 @@ class OperacionesE2eTest {
                 + "\"transaccion\":[{\"monto\":\"19423.00\","
                 + "\"identificadorPago\":\"TRP-999\","
                 + "\"fechaOperacion\":\"2026-10-14T10:30:00\"}]}}")
+            .when().post("/api/v1/operaciones")
+            .then()
+            .statusCode(200)
+            .body("respuesta.codigo", is("00"));
+    }
+
+    @Test
+    void electroUcayaliExtornoAutomaticoPagoFlujoCompleto() {
+        given()
+            .contentType(ContentType.JSON)
+            .body("{\"institucion\":\"ELECTRO_UCAYALI\",\"operador\":\"EXTORNO_PAGO_AUTO\",\"datos\":{"
+                + "\"filtro\":{\"numeroSuministro\":\"212014030\","
+                + "\"numeroComprobante\":\"261214000013\","
+                + "\"agencia\":\"Oficina Principal\",\"canal\":\"05\",\"terminal\":\"CE93\"},"
+                + "\"transaccion\":[{\"monto\":\"67.60\","
+                + "\"fechaOperacion\":\"2026-12-14T15:28:20\"}]}}")
             .when().post("/api/v1/operaciones")
             .then()
             .statusCode(200)

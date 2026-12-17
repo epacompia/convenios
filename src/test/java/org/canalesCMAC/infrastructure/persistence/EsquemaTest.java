@@ -1,5 +1,6 @@
 package org.canalesCMAC.infrastructure.persistence;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Connection;
@@ -29,13 +30,14 @@ class EsquemaTest {
         "recaudacion_intento_proveedor",
         "recaudacion_log",
         "recaudacion_idempotencia",
-        "recaudacion_conciliacion");
+        "recaudacion_conciliacion",
+        "recaudacion_codigo_respuesta");
 
     @Inject
     AgroalDataSource dataSource;
 
     @Test
-    void existenLasDoceTablasDelModelo() throws Exception {
+    void existenLasTablasDelModelo() throws Exception {
         Set<String> encontradas = new HashSet<>();
         try (Connection conexion = dataSource.getConnection();
              Statement sentencia = conexion.createStatement();
@@ -47,6 +49,26 @@ class EsquemaTest {
         }
         assertTrue(encontradas.containsAll(TABLAS),
             "Faltan tablas: " + diferencia(TABLAS, encontradas));
+    }
+
+    @Test
+    void elCatalogoDeCodigosEstaSembrado() throws Exception {
+        try (Connection conexion = dataSource.getConnection();
+             Statement sentencia = conexion.createStatement();
+             ResultSet resultado = sentencia.executeQuery(
+                 "select count(*) from recaudacion_codigo_respuesta")) {
+            assertTrue(resultado.next());
+            assertEquals(12, resultado.getInt(1));
+        }
+        try (Connection conexion = dataSource.getConnection();
+             Statement sentencia = conexion.createStatement();
+             ResultSet resultado = sentencia.executeQuery(
+                 "select http_status, requiere_conciliacion from recaudacion_codigo_respuesta "
+                     + "where codigo = '32'")) {
+            assertTrue(resultado.next());
+            assertEquals(200, resultado.getInt(1));
+            assertTrue(resultado.getBoolean(2));
+        }
     }
 
     private Set<String> diferencia(Set<String> esperadas, Set<String> encontradas) {

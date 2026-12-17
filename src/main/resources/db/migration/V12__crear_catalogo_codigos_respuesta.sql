@@ -1,0 +1,60 @@
+CREATE TABLE recaudacion_codigo_respuesta (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    codigo NVARCHAR(2) NOT NULL,
+    estado NVARCHAR(40) NOT NULL,
+    descripcion NVARCHAR(500) NOT NULL,
+    familia NVARCHAR(40) NOT NULL,
+    http_status INT NOT NULL,
+    exitoso BIT NOT NULL DEFAULT 0,
+    reintentable BIT NOT NULL DEFAULT 0,
+    requiere_conciliacion BIT NOT NULL DEFAULT 0,
+    activo BIT NOT NULL DEFAULT 1,
+    orden INT NOT NULL,
+    created_at DATETIMEOFFSET(6) NOT NULL,
+    updated_at DATETIMEOFFSET(6),
+    CONSTRAINT uq_codigo_respuesta UNIQUE (codigo)
+);
+
+CREATE INDEX idx_codigo_respuesta_familia
+    ON recaudacion_codigo_respuesta (familia, activo);
+
+INSERT INTO recaudacion_codigo_respuesta
+    (codigo, estado, descripcion, familia, http_status, exitoso,
+     reintentable, requiere_conciliacion, activo, orden, created_at)
+VALUES
+    ('00', 'EXITOSA',
+     'Operación completada correctamente, con datos obtenidos o efecto aplicado en el proveedor.',
+     'EXITO', 200, 1, 0, 0, 1, 0, SYSDATETIMEOFFSET()),
+    ('01', 'EXITOSA_CON_REINTENTO',
+     'Operación completada correctamente después de uno o más reintentos automáticos.',
+     'EXITO', 200, 1, 0, 0, 1, 1, SYSDATETIMEOFFSET()),
+    ('02', 'EXITOSA_CON_OBSERVACION',
+     'Operación aceptada correctamente, pero presenta advertencias, ajustes o información parcial.',
+     'EXITO', 200, 1, 0, 0, 1, 2, SYSDATETIMEOFFSET()),
+    ('10', 'CONSULTA_SIN_REGISTROS',
+     'Consulta válida que no encontró deudas, saldos, órdenes, lotes o movimientos.',
+     'SIN_REGISTROS', 200, 0, 0, 0, 1, 10, SYSDATETIMEOFFSET()),
+    ('11', 'EN_PROCESO',
+     'Operación cuyo resultado todavía no es definitivo y requiere consultar o verificar su estado.',
+     'INTERMEDIO', 200, 0, 0, 0, 1, 11, SYSDATETIMEOFFSET()),
+    ('12', 'YA_PROCESADA',
+     'Operación que ya fue aplicada previamente. Se evita duplicar su ejecución o efecto.',
+     'INTERMEDIO', 200, 1, 0, 0, 1, 12, SYSDATETIMEOFFSET()),
+    ('20', 'RECHAZO_NEGOCIO_VALIDACION',
+     'Solicitud rechazada por datos inválidos, información inexistente o incumplimiento de reglas de negocio.',
+     'RECHAZO', 200, 0, 0, 0, 1, 20, SYSDATETIMEOFFSET()),
+    ('21', 'NO_EXTORNABLE',
+     'Solicitud de extorno, anulación o devolución no permitida por el estado de la operación o por vencimiento del plazo establecido.',
+     'RECHAZO', 200, 0, 0, 0, 1, 21, SYSDATETIMEOFFSET()),
+    ('22', 'NO_AUTORIZADO',
+     'Solicitud rechazada por problemas de autenticación o autorización, como token, API Key o credenciales del convenio inválidas.',
+     'RECHAZO', 200, 0, 0, 0, 1, 22, SYSDATETIMEOFFSET()),
+    ('30', 'ERROR_TECNICO_REINTENTAR',
+     'Error técnico temporal, como timeout, error de red o indisponibilidad del proveedor. Puede permitir reintentos controlados.',
+     'ERROR_TECNICO', 500, 0, 1, 0, 1, 30, SYSDATETIMEOFFSET()),
+    ('31', 'ERROR_TECNICO_NO_REINTENTAR',
+     'Error técnico relacionado con parseo, estructura de respuesta, esquema, protocolo o fallo interno que requiere corrección antes de reintentar.',
+     'ERROR_TECNICO', 500, 0, 0, 0, 1, 31, SYSDATETIMEOFFSET()),
+    ('32', 'CONCILIAR',
+     'No es posible determinar si el proveedor aplicó la operación. Se requiere consultar el estado o ejecutar un proceso de conciliación.',
+     'ERROR_TECNICO', 200, 0, 0, 1, 1, 32, SYSDATETIMEOFFSET());

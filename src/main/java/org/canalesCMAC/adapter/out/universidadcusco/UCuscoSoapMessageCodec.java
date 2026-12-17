@@ -366,7 +366,7 @@ public class UCuscoSoapMessageCodec implements MapeadorOperacion {
 
     private static String normalizarCodigo(String codigo) {
         if (codigo == null || codigo.isBlank()) {
-            return "99";
+            return "31";
         }
         return switch (codigo) {
             case "0000", "0001", "00" -> "00";

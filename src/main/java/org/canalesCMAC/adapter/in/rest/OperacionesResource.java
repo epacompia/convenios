@@ -37,13 +37,10 @@ public class OperacionesResource {
             + "La obligatoriedad de campos depende del convenio y del operador."
     )
     @APIResponses({
-        @APIResponse(responseCode = "200", description = "Operación procesada",
+        @APIResponse(responseCode = "200", description = "Operación procesada (éxito, rechazo de negocio, sin registros, en proceso o conciliar)",
             content = @Content(schema = @Schema(implementation = RecaudacionResponse.class))),
-        @APIResponse(responseCode = "400", description = "Solicitud inválida"),
-        @APIResponse(responseCode = "409", description = "idTransaccion en proceso o reutilizado"),
-        @APIResponse(responseCode = "502", description = "Error del proveedor"),
-        @APIResponse(responseCode = "503", description = "Proveedor saturado o circuito abierto"),
-        @APIResponse(responseCode = "504", description = "Timeout del proveedor")
+        @APIResponse(responseCode = "500", description = "Error técnico (código 30 o 31)",
+            content = @Content(schema = @Schema(implementation = RecaudacionResponse.class)))
     })
     public RecaudacionResponse procesar(
         @RequestBody(required = true, description = "Contrato único de recaudación",

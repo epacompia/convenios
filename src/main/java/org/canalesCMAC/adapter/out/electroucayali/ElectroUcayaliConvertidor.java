@@ -63,7 +63,7 @@ public class ElectroUcayaliConvertidor implements MapeadorOperacion {
     public RecaudacionResponse interpretar(RespuestaCruda respuesta, RecaudacionRequest peticion) {
         try {
             JsonNode nodo = objectMapper.readTree(respuesta.cuerpo());
-            String codigo = nodo.path("codigo").asText("99");
+            String codigo = nodo.path("codigo").asText("31");
             String mensaje = catalogo.mensaje(Institucion.ELECTRO_UCAYALI, codigo, nodo.path("mensaje").asText(""));
             Map<String, Object> cliente = Mapas.nuevo();
             Mapas.poner(cliente, Canonico.NUMERO_SUMINISTRO, texto(nodo, "nroSumin"));
@@ -214,7 +214,6 @@ public class ElectroUcayaliConvertidor implements MapeadorOperacion {
             void cuerpo(Map<String, Object> c, RecaudacionRequest p, String codEmpresa) {
                 c.put("nroSumin", dato(p, Canonico.NUMERO_SUMINISTRO));
                 c.put("numFactura", dato(p, Canonico.NUMERO_COMPROBANTE));
-                c.put("tracePago", p.datos().getOrDefault(Canonico.IDENTIFICADOR_PAGO, "").toString());
                 c.put("fechaPago", FECHA_COMPACTA.format(fechaOperacion(p)));
                 c.put("horaPago", HORA_COMPACTA.format(fechaOperacion(p)));
                 c.put("montoDeuda", monto(p));

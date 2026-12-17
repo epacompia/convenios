@@ -167,7 +167,7 @@ public class WesternUnionSoapMessageCodec implements MapeadorOperacion {
         }
 
         NodoXml error = respuestaNodo.hijo("error");
-        String codigo = error != null ? "01" : primero(
+        String codigo = error != null ? "20" : primero(
             texto(respuestaNodo, "codigoRespuesta"), texto(respuestaNodo, "codigo"), "");
         if (codigo == null || codigo.isBlank()) {
             NodoXml loteEstado = respuestaNodo.hijo("lote");
@@ -177,9 +177,9 @@ public class WesternUnionSoapMessageCodec implements MapeadorOperacion {
             if (estado == null || estado.isBlank()) {
                 throw new ProveedorException(
                     "Respuesta de WESTERN_UNION sin código ni estado",
-                    ProveedorException.BAD_GATEWAY, false, null);
+                    ProveedorException.BAD_GATEWAY, false, null, "31");
             }
-            codigo = estadoCorrecto(estado) ? "00" : "01";
+            codigo = estadoCorrecto(estado) ? "00" : "20";
         }
         String mensaje = primero(error == null ? null : texto(error, "mensaje"),
             texto(respuestaNodo, "mensaje"), "OK");

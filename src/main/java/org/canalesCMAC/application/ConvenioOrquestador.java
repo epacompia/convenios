@@ -12,7 +12,9 @@ import org.canalesCMAC.application.port.PeticionSalida;
 import org.canalesCMAC.application.port.ProtocoloCliente;
 import org.canalesCMAC.application.port.RespuestaCruda;
 import org.canalesCMAC.domain.exception.InstitucionNoSoportadaException;
+import org.canalesCMAC.domain.exception.OperacionEnProcesoException;
 import org.canalesCMAC.domain.exception.ProveedorException;
+import org.canalesCMAC.domain.exception.RecaudacionException;
 import org.canalesCMAC.domain.model.Institucion;
 import org.canalesCMAC.domain.model.RecaudacionRequest;
 import org.canalesCMAC.domain.model.RecaudacionResponse;
@@ -42,7 +44,7 @@ public class ConvenioOrquestador {
     ProveedorResiliente resiliencia;
 
     @Inject
-    CatalogoCodigos catalogo;
+    CatalogoCodigosRespuesta catalogoRespuesta;
 
     @Inject
     RegistroTransacciones registroTransacciones;
@@ -118,7 +120,7 @@ public class ConvenioOrquestador {
         } catch (RuntimeException excepcion) {
             throw new ProveedorException(
                 "Respuesta inválida de " + peticion.institucion() + ": " + excepcion.getMessage(),
-                ProveedorException.BAD_GATEWAY, false, excepcion);
+                ProveedorException.BAD_GATEWAY, false, excepcion, "31");
         }
     }
 
@@ -131,9 +133,9 @@ public class ConvenioOrquestador {
     }
 
     private RecaudacionResponse normalizar(RecaudacionResponse respuesta) {
-        String codigo = catalogo.normalizar(respuesta.codigo());
+        String codigo = catalogoRespuesta.normalizar(respuesta.codigo());
         String mensaje = respuesta.mensaje();
-        if ("00".equals(codigo) && (mensaje == null || mensaje.isBlank())) {
+        if (catalogoRespuesta.esExitoso(codigo) && (mensaje == null || mensaje.isBlank())) {
             mensaje = "OK";
         }
         if (codigo.equals(respuesta.codigo())
@@ -148,6 +150,7 @@ public class ConvenioOrquestador {
     private RecaudacionResponse errorDeTransaccion(RecaudacionRequest peticion,
                                                    Map<String, Object> transaccion,
                                                    RuntimeException error) {
+        String codigo = codigoDe(error);
         int status = error instanceof ProveedorException proveedor ? proveedor.status() : 500;
         String mensaje = error.getMessage() == null ? "Error en la operación" : error.getMessage();
         Map<String, Object> detalle = new LinkedHashMap<>();
@@ -157,23 +160,36 @@ public class ConvenioOrquestador {
         detalle.put("estado", "ERROR");
         detalle.put("glosa", mensaje);
         Map<String, Object> adicionales = new LinkedHashMap<>();
-        adicionales.put("codigo", "ER");
+        adicionales.put("codigo", codigo);
         adicionales.put("mensaje", mensaje);
         adicionales.put("httpStatus", status);
         detalle.put("datosAdicionales", adicionales);
         return RecaudacionResponse.de(peticion.institucion(), peticion.operador(),
-            peticion.cabecera(), "ER", mensaje, Map.of(), List.of(detalle));
+            peticion.cabecera(), codigo, mensaje, Map.of(), List.of(detalle));
+    }
+
+    private String codigoDe(RuntimeException error) {
+        if (error instanceof ProveedorException proveedor && proveedor.codigo() != null) {
+            return proveedor.codigo();
+        }
+        if (error instanceof OperacionEnProcesoException) {
+            return "11";
+        }
+        if (error instanceof RecaudacionException || error instanceof IllegalArgumentException) {
+            return "20";
+        }
+        return "31";
     }
 
     private RecaudacionResponse combinar(RecaudacionRequest peticion,
                                          List<RecaudacionResponse> respuestas) {
         String codigo = respuestas.stream()
             .map(RecaudacionResponse::codigo)
-            .filter(codigoRespuesta -> !"00".equals(codigoRespuesta))
+            .filter(codigoRespuesta -> !catalogoRespuesta.esExitoso(codigoRespuesta))
             .findFirst()
             .orElse("00");
         String mensaje = respuestas.stream()
-            .filter(respuesta -> !"00".equals(respuesta.codigo()))
+            .filter(respuesta -> !catalogoRespuesta.esExitoso(respuesta.codigo()))
             .map(RecaudacionResponse::mensaje)
             .findFirst()
             .orElse("OK");
@@ -185,7 +201,7 @@ public class ConvenioOrquestador {
 
         List<Map<String, Object>> transacciones = new ArrayList<>();
         for (RecaudacionResponse respuesta : respuestas) {
-            boolean correcta = "00".equals(respuesta.codigo());
+            boolean correcta = catalogoRespuesta.esExitoso(respuesta.codigo());
             List<Map<String, Object>> propias = respuesta.transacciones();
             if (propias.isEmpty()) {
                 Map<String, Object> detalle = new LinkedHashMap<>();

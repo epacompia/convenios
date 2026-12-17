@@ -36,7 +36,7 @@ public record RecaudacionResponse(
 
     public RecaudacionResponse {
         respuesta = respuesta == null
-            ? new Respuesta("ER", "", Map.of(), List.of())
+            ? new Respuesta("31", "", Map.of(), List.of())
             : respuesta;
     }
 
@@ -66,7 +66,21 @@ public record RecaudacionResponse(
         Operador operador,
         Cabecera cabecera,
         String mensaje) {
-        return de(institucion, operador, cabecera, "ER", mensaje, Map.of(), List.of());
+        return error(institucion, operador, cabecera, "31", mensaje);
+    }
+
+    public static RecaudacionResponse error(
+        Institucion institucion,
+        Operador operador,
+        Cabecera cabecera,
+        String codigo,
+        String mensaje) {
+        return de(institucion, operador, cabecera, codigo, mensaje, Map.of(), List.of());
+    }
+
+    public RecaudacionResponse conCodigo(String codigo, String mensaje) {
+        return new RecaudacionResponse(institucion, operador, cabecera,
+            new Respuesta(codigo, mensaje, respuesta.cliente(), respuesta.transaccion()));
     }
 
     @JsonIgnore

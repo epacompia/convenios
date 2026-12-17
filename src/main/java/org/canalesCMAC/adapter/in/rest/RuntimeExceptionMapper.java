@@ -1,7 +1,6 @@
 package org.canalesCMAC.adapter.in.rest;
 
-import org.canalesCMAC.domain.model.Cabecera;
-import org.canalesCMAC.domain.model.RecaudacionResponse;
+import org.canalesCMAC.application.CatalogoCodigosRespuesta;
 import org.jboss.logging.Logger;
 
 import jakarta.inject.Inject;
@@ -18,22 +17,15 @@ public class RuntimeExceptionMapper implements ExceptionMapper<RuntimeException>
     @Inject
     SolicitudContexto contexto;
 
+    @Inject
+    CatalogoCodigosRespuesta catalogo;
+
     @Override
     public Response toResponse(RuntimeException excepcion) {
         if (excepcion instanceof WebApplicationException web) {
             return web.getResponse();
         }
         LOG.errorf("error no controlado mensaje=%s", excepcion.getMessage());
-        return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-            .entity(error(excepcion.getMessage()))
-            .build();
-    }
-
-    private RecaudacionResponse error(String mensaje) {
-        if (contexto == null) {
-            return RecaudacionResponse.error(null, null, Cabecera.generar(), mensaje);
-        }
-        return RecaudacionResponse.error(contexto.institucion(), contexto.operador(),
-            contexto.cabecera(), mensaje);
+        return RespuestaError.construir(contexto, catalogo, "31", excepcion.getMessage());
     }
 }

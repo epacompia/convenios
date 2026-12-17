@@ -10,6 +10,8 @@ import java.util.Optional;
 import org.canalesCMAC.application.port.RecaudacionChannel;
 import org.canalesCMAC.domain.exception.ConflictoIdempotenciaException;
 import org.canalesCMAC.domain.exception.OperacionEnProcesoException;
+import org.canalesCMAC.domain.exception.ProveedorException;
+import org.canalesCMAC.domain.exception.RecaudacionException;
 import org.canalesCMAC.domain.model.RecaudacionRequest;
 import org.canalesCMAC.domain.model.RecaudacionResponse;
 import org.canalesCMAC.infrastructure.cache.IdempotenciaRedis;
@@ -85,8 +87,9 @@ public class RecaudacionUseCaseImpl implements RecaudacionUseCase {
                 RecaudacionResponse recuperada = leer(cache.get());
                 if (recuperada != null) {
                     LOG.infof("recaudacion idempotente en redis idTransaccion=%s", idTransaccion);
-                    registroTransacciones.respuesta(solicitud, recuperada, milisegundos(inicio));
-                    return recuperada;
+                    RecaudacionResponse yaProcesada = recuperada.conCodigo("12", "YA_PROCESADA");
+                    registroTransacciones.respuesta(solicitud, yaProcesada, milisegundos(inicio));
+                    return yaProcesada;
                 }
             }
 
@@ -103,8 +106,9 @@ public class RecaudacionUseCaseImpl implements RecaudacionUseCase {
                     if (recuperada != null) {
                         idempotencia.guardar(clave, registro.responseJson);
                         LOG.infof("recaudacion idempotente durable idTransaccion=%s", idTransaccion);
-                        registroTransacciones.respuesta(solicitud, recuperada, milisegundos(inicio));
-                        return recuperada;
+                        RecaudacionResponse yaProcesada = recuperada.conCodigo("12", "YA_PROCESADA");
+                        registroTransacciones.respuesta(solicitud, yaProcesada, milisegundos(inicio));
+                        return yaProcesada;
                     }
                     idempotenciaDurable.marcarError(idTransaccion);
                 } else if ("EN_PROCESO".equals(registro.estado)) {
@@ -123,8 +127,9 @@ public class RecaudacionUseCaseImpl implements RecaudacionUseCase {
                     RecaudacionResponse recuperada = leer(otra.get().responseJson);
                     if (recuperada != null) {
                         idempotencia.guardar(clave, otra.get().responseJson);
-                        registroTransacciones.respuesta(solicitud, recuperada, milisegundos(inicio));
-                        return recuperada;
+                        RecaudacionResponse yaProcesada = recuperada.conCodigo("12", "YA_PROCESADA");
+                        registroTransacciones.respuesta(solicitud, yaProcesada, milisegundos(inicio));
+                        return yaProcesada;
                     }
                 }
                 throw new OperacionEnProcesoException(
@@ -162,7 +167,7 @@ public class RecaudacionUseCaseImpl implements RecaudacionUseCase {
             long duracionMs = milisegundos(inicio);
             RecaudacionResponse respuestaError = RecaudacionResponse.error(
                 solicitud.institucion(), solicitud.operador(), solicitud.cabecera(),
-                e.getMessage() == null ? "Error en la operación" : e.getMessage());
+                codigoDe(e), e.getMessage() == null ? "Error en la operación" : e.getMessage());
             registroTransacciones.error(solicitud, respuestaError, e, duracionMs);
             auditarError(solicitud, respuestaError, duracionMs);
             logs.registrar("ERROR", RecaudacionUseCaseImpl.class.getName(),
@@ -182,6 +187,19 @@ public class RecaudacionUseCaseImpl implements RecaudacionUseCase {
             LOG.warnf("no se pudo auditar el error idTransaccion=%s: %s",
                 solicitud.cabecera().idTransaccion(), e.getMessage());
         }
+    }
+
+    private String codigoDe(RuntimeException error) {
+        if (error instanceof ProveedorException proveedor && proveedor.codigo() != null) {
+            return proveedor.codigo();
+        }
+        if (error instanceof OperacionEnProcesoException) {
+            return "11";
+        }
+        if (error instanceof RecaudacionException || error instanceof IllegalArgumentException) {
+            return "20";
+        }
+        return "31";
     }
 
     private RecaudacionResponse leer(String json) {

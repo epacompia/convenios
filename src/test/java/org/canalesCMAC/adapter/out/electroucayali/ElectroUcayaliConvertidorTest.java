@@ -33,7 +33,7 @@ class ElectroUcayaliConvertidorTest {
         assertTrue(solicitud.contenido().contains("\"nroSumin\":\"261150\""));
         assertTrue(solicitud.contenido().contains("\"fechaConsulta\":\"20200318\""));
         assertTrue(solicitud.contenido().contains("\"horaConsulta\":\"162500\""));
-        assertTrue(solicitud.contenido().contains("\"codEmpresa\":\"05\""));
+        assertTrue(solicitud.contenido().contains("\"codEmpresa\":\"13\""));
     }
 
     @Test

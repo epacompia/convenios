@@ -1,8 +1,7 @@
 package org.canalesCMAC.adapter.in.rest;
 
+import org.canalesCMAC.application.CatalogoCodigosRespuesta;
 import org.canalesCMAC.domain.exception.RecaudacionException;
-import org.canalesCMAC.domain.model.Cabecera;
-import org.canalesCMAC.domain.model.RecaudacionResponse;
 import org.jboss.logging.Logger;
 
 import jakarta.inject.Inject;
@@ -18,19 +17,12 @@ public class RecaudacionExceptionMapper implements ExceptionMapper<RecaudacionEx
     @Inject
     SolicitudContexto contexto;
 
+    @Inject
+    CatalogoCodigosRespuesta catalogo;
+
     @Override
     public Response toResponse(RecaudacionException excepcion) {
         LOG.warnf("solicitud rechazada mensaje=%s", excepcion.getMessage());
-        return Response.status(Response.Status.BAD_REQUEST)
-            .entity(error(excepcion.getMessage()))
-            .build();
-    }
-
-    private RecaudacionResponse error(String mensaje) {
-        if (contexto == null) {
-            return RecaudacionResponse.error(null, null, Cabecera.generar(), mensaje);
-        }
-        return RecaudacionResponse.error(contexto.institucion(), contexto.operador(),
-            contexto.cabecera(), mensaje);
+        return RespuestaError.construir(contexto, catalogo, "20", excepcion.getMessage());
     }
 }

@@ -1,7 +1,6 @@
 package org.canalesCMAC.adapter.in.rest;
 
-import org.canalesCMAC.domain.model.Cabecera;
-import org.canalesCMAC.domain.model.RecaudacionResponse;
+import org.canalesCMAC.application.CatalogoCodigosRespuesta;
 import org.eclipse.microprofile.faulttolerance.exceptions.CircuitBreakerOpenException;
 import org.eclipse.microprofile.faulttolerance.exceptions.FaultToleranceException;
 import org.eclipse.microprofile.faulttolerance.exceptions.TimeoutException;
@@ -22,24 +21,14 @@ public class FaultToleranceExceptionMapper
     @Inject
     SolicitudContexto contexto;
 
+    @Inject
+    CatalogoCodigosRespuesta catalogo;
+
     @Override
     public Response toResponse(FaultToleranceException excepcion) {
-        int status = excepcion instanceof TimeoutException
-            ? Response.Status.GATEWAY_TIMEOUT.getStatusCode()
-            : excepcion instanceof CircuitBreakerOpenException
-                ? Response.Status.SERVICE_UNAVAILABLE.getStatusCode()
-                : Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
-        LOG.errorf("fallo de resiliencia status=%d mensaje=%s", status, excepcion.getMessage());
-        return Response.status(status)
-            .entity(error(excepcion.getMessage()))
-            .build();
-    }
-
-    private RecaudacionResponse error(String mensaje) {
-        if (contexto == null) {
-            return RecaudacionResponse.error(null, null, Cabecera.generar(), mensaje);
-        }
-        return RecaudacionResponse.error(contexto.institucion(), contexto.operador(),
-            contexto.cabecera(), mensaje);
+        String codigo = excepcion instanceof TimeoutException
+            || excepcion instanceof CircuitBreakerOpenException ? "30" : "31";
+        LOG.errorf("fallo de resiliencia codigo=%s mensaje=%s", codigo, excepcion.getMessage());
+        return RespuestaError.construir(contexto, catalogo, codigo, excepcion.getMessage());
     }
 }

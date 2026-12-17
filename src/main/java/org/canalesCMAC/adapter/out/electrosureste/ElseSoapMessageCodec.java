@@ -44,6 +44,10 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
     @ConfigProperty(name = "recaudacion.electrosureste.soap.namespace", defaultValue = "http://tempuri.org/")
     String namespace;
 
+    @ConfigProperty(name = "recaudacion.electrosureste.soap.namespace.datos",
+        defaultValue = "http://schemas.datacontract.org/2004/07/wsCobranzaSIELSE")
+    String namespaceDatos;
+
     @Inject
     CatalogoCodigos catalogo;
 
@@ -58,7 +62,14 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
         LOG.debugf("construyendo SOAP ELSE operador=%s soap=%s", peticion.operador(), operacion.soap());
         Map<String, String> campos = new LinkedHashMap<>();
         operacion.campos(campos, peticion, usuario, clave);
-        return new PeticionSalida(SoapSupport.sobre(namespace, operacion.soap(), campos), CONTENT_TYPE);
+        String sobre = SoapSupport.sobrePeticion(namespace, operacion.soap(), operacion.peticion(),
+            namespaceDatos, campos);
+        String accion = "\"" + baseNamespace() + "ISCobranza/" + operacion.soap() + "\"";
+        return new PeticionSalida(sobre, "", CONTENT_TYPE, Map.of("SOAPAction", accion));
+    }
+
+    private String baseNamespace() {
+        return namespace.endsWith("/") ? namespace : namespace + "/";
     }
 
     @Override
@@ -80,12 +91,12 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
     }
 
     private String mapeoCodigo(OperacionElse operacion, NodoXml raiz) {
-        String codigo = raiz.textoDe(operacion.campoCodigo());
-        return (codigo == null || codigo.isBlank()) ? "99" : ("0".equals(codigo.trim()) ? "00" : codigo.trim());
+        String codigo = texto(raiz, operacion.campoCodigo());
+        return (codigo == null || codigo.isBlank()) ? "31" : ("0".equals(codigo.trim()) ? "00" : codigo.trim());
     }
 
     private String mapeoMensaje(OperacionElse operacion, NodoXml raiz) {
-        String mensaje = raiz.textoDe(operacion.campoMensaje());
+        String mensaje = texto(raiz, operacion.campoMensaje());
         return mensaje == null ? "" : mensaje.trim();
     }
 
@@ -107,7 +118,17 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
     }
 
     private static String texto(NodoXml raiz, String nombre) {
-        return raiz.textoDe(nombre);
+        String directo = raiz.textoDe(nombre);
+        if (directo != null) {
+            return directo;
+        }
+        for (NodoXml hijo : raiz.hijos()) {
+            String anidado = texto(hijo, nombre);
+            if (anidado != null) {
+                return anidado;
+            }
+        }
+        return null;
     }
 
     private static void poner(Map<String, Object> destino, String clave, Object valor) {
@@ -148,6 +169,11 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
             }
 
             @Override
+            String peticion() {
+                return "consultaDeudaPeticion";
+            }
+
+            @Override
             String campoCodigo() {
                 return "CodigoMensajeRetornoConsulta";
             }
@@ -159,14 +185,14 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
 
             @Override
             void campos(Map<String, String> p, RecaudacionRequest r, String usuario, String clave) {
-                p.put("IdentificadorEntidadConsulta", UUID.randomUUID().toString());
                 p.put("AgenciaEntidadConsulta", r.datos().getOrDefault(Canonico.AGENCIA, "Agencia Principal").toString());
-                p.put("MedioPagoEntidadConsulta", r.datos().getOrDefault(Canonico.MEDIO_PAGO, "Ventanilla").toString());
-                p.put("FechaConsulta", ahoraSoap());
-                p.put("UsuarioConsulta", usuario);
                 p.put("ClaveUsuario", clave);
-                p.put("TipoConsulta", r.datos().getOrDefault(Canonico.TIPO_CONSULTA, "1").toString());
                 p.put("DatoConsulta", datoObligatorio(r, Canonico.DATO_CONSULTA));
+                p.put("FechaConsulta", ahoraSoap());
+                p.put("IdentificadorEntidadConsulta", UUID.randomUUID().toString());
+                p.put("MedioPagoEntidadConsulta", r.datos().getOrDefault(Canonico.MEDIO_PAGO, "Ventanilla").toString());
+                p.put("TipoConsulta", r.datos().getOrDefault(Canonico.TIPO_CONSULTA, "1").toString());
+                p.put("UsuarioConsulta", usuario);
             }
 
             @Override
@@ -190,6 +216,11 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
             @Override
             String soap() {
                 return "PagoDeuda";
+            }
+
+            @Override
+            String peticion() {
+                return "pagoDeudaPeticion";
             }
 
             @Override
@@ -219,6 +250,11 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
             }
 
             @Override
+            String peticion() {
+                return "consultaPagoPeticion";
+            }
+
+            @Override
             String campoCodigo() {
                 return "CodigoMensajeRetornoConsultaPago";
             }
@@ -245,6 +281,11 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
             }
 
             @Override
+            String peticion() {
+                return "extornoPagoPeticion";
+            }
+
+            @Override
             String campoCodigo() {
                 return "CodigoMensajeRetornoExtorno";
             }
@@ -256,18 +297,18 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
 
             @Override
             void campos(Map<String, String> p, RecaudacionRequest r, String usuario, String clave) {
-                p.put("IdentificadorTransaccion", datoObligatorio(r, Canonico.IDENTIFICADOR_TRANSACCION));
-                p.put("CodigoIdentificadorPago", datoObligatorio(r, Canonico.IDENTIFICADOR_PAGO));
-                p.put("IdentificadorEntidadExtorno", UUID.randomUUID().toString());
-                p.put("CodigoMotivoExtorno", r.datos().getOrDefault(Canonico.MOTIVO_EXSTORNO, "1").toString());
                 p.put("AgenciaEntidadExtorno", r.datos().getOrDefault(Canonico.AGENCIA, "Agencia Principal").toString());
-                p.put("MedioPagoEntidadExtorno", r.datos().getOrDefault(Canonico.MEDIO_PAGO, "Ventanilla").toString());
-                p.put("FechaExtornoEntidad", ahoraSoap());
-                p.put("UsuarioExtorno", usuario);
                 p.put("ClaveUsuario", clave);
                 p.put("CodigoComprobante", datoObligatorio(r, Canonico.NUMERO_COMPROBANTE));
+                p.put("CodigoIdentificadorPago", datoObligatorio(r, Canonico.IDENTIFICADOR_PAGO));
+                p.put("CodigoMotivoExtorno", r.datos().getOrDefault(Canonico.MOTIVO_EXSTORNO, "1").toString());
                 p.put("CodigoSuministro", datoObligatorio(r, Canonico.NUMERO_SUMINISTRO));
+                p.put("FechaExtornoEntidad", ahoraSoap());
+                p.put("IdentificadorEntidadExtorno", UUID.randomUUID().toString());
+                p.put("IdentificadorTransaccion", datoObligatorio(r, Canonico.IDENTIFICADOR_TRANSACCION));
+                p.put("MedioPagoEntidadExtorno", r.datos().getOrDefault(Canonico.MEDIO_PAGO, "Ventanilla").toString());
                 p.put("MontoExtorno", monto(r));
+                p.put("UsuarioExtorno", usuario);
             }
 
             @Override
@@ -282,6 +323,8 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
         };
 
         abstract String soap();
+
+        abstract String peticion();
 
         abstract String campoCodigo();
 
@@ -301,16 +344,16 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
         }
 
         private static void camposPago(Map<String, String> p, RecaudacionRequest r, String usuario, String clave) {
-            p.put("IdentificadorTransaccion", datoObligatorio(r, Canonico.IDENTIFICADOR_TRANSACCION));
-            p.put("IdentificadorEntidadPago", UUID.randomUUID().toString());
             p.put("AgenciaEntidadPago", r.datos().getOrDefault(Canonico.AGENCIA, "Agencia Principal").toString());
-            p.put("MedioPagoEntidadPago", r.datos().getOrDefault(Canonico.MEDIO_PAGO, "Ventanilla").toString());
-            p.put("FechaPago", ahoraSoap());
-            p.put("UsuarioPago", usuario);
             p.put("ClaveUsuario", clave);
             p.put("CodigoComprobante", datoObligatorio(r, Canonico.NUMERO_COMPROBANTE));
             p.put("CodigoSuministro", datoObligatorio(r, Canonico.NUMERO_SUMINISTRO));
+            p.put("FechaPago", ahoraSoap());
+            p.put("IdentificadorEntidadPago", UUID.randomUUID().toString());
+            p.put("IdentificadorTransaccion", datoObligatorio(r, Canonico.IDENTIFICADOR_TRANSACCION));
+            p.put("MedioPagoEntidadPago", r.datos().getOrDefault(Canonico.MEDIO_PAGO, "Ventanilla").toString());
             p.put("MontoPago", monto(r));
+            p.put("UsuarioPago", usuario);
         }
 
         private static void datosPago(Map<String, Object> d, NodoXml raiz) {
