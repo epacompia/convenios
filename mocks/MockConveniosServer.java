@@ -162,8 +162,61 @@ public final class MockConveniosServer {
     }
 
     private static void configurarMunicipalidadCusco(WireMockServer s) {
-        s.stubFor(post(urlPathEqualTo("/muni/recuperar_orden_pago"))
-            .willReturn(okJson("{\"status\":\"00\",\"message\":\"OK\",\"data\":[{\"ordenpago\":\"123\"}]}")));
+
+        // 1. RECUPERAR ORDEN DE PAGO
+        String recuperarOrdenPago = """
+            {
+            "status": "00",
+            "message": "Operación Realizada Correctamente",
+            "data": [
+                {
+                "ordenpago": 13,
+                "codcontribuyente": "0013473",
+                "contribuyente": "CRISTIAN GUSTAVO CAVERO ARZUBIALDE",
+                "monto": 320.9,
+                "descripcion": "IMPUESTO VEHICULAR"
+                }
+            ]
+            }
+            """;
+
+        s.stubFor(post(urlPathEqualTo("/api/servicio/recuperar_orden_pago"))
+            .willReturn(okJson(recuperarOrdenPago)));
+
+
+        // 2. VALIDAR ORDEN DE PAGO
+        String validarOrdenPago = """
+            {
+            "status": "00",
+            "message": "Operación Realizada Correctamente",
+            "data": [
+                {
+                "ordenpago": 13,
+                "codcontribuyente": "0013473",
+                "contribuyente": "CRISTIAN GUSTAVO CAVERO ARZUBIALDE",
+                "monto": 320.9,
+                "descripcion": "IMPUESTO VEHICULAR",
+                "validacion": "A45D"
+                }
+            ]
+            }
+            """;
+
+        s.stubFor(post(urlPathEqualTo("/api/servicio/validar_orden_pago"))
+            .willReturn(okJson(validarOrdenPago)));
+
+
+        // 3. ACTUALIZAR ORDEN DE PAGO
+        String actualizarOrdenPago = """
+            {
+            "status": "ok",
+            "message": "Actualizado correctamente",
+            "data": "Actualizado"
+            }
+            """;
+
+        s.stubFor(post(urlPathEqualTo("/api/servicio/actualizar_orden_pago"))
+            .willReturn(okJson(actualizarOrdenPago)));
     }
 
     private static void configurarWesternUnion(WireMockServer s) {
@@ -189,7 +242,7 @@ public final class MockConveniosServer {
         + "</soapenv:Body></soapenv:Envelope>";
 
     s.stubFor(post(urlPathEqualTo("/wu"))
-        .withRequestBody(containing("<gat:buscarProducto>"))
+        .withRequestBody(containing("<ns2:buscarProducto>"))
         .willReturn(xml(buscarProducto)));
 
     // 2. Consultar transacción
@@ -221,7 +274,7 @@ public final class MockConveniosServer {
         + "</soapenv:Body></soapenv:Envelope>";
 
     s.stubFor(post(urlPathEqualTo("/wu"))
-        .withRequestBody(containing("<gat:consultarTransaccion>"))
+        .withRequestBody(containing("<ns2:consultarTransaccion>"))
         .willReturn(xml(consultarTransaccion)));
 
     // 3. Consultar datos adicionales
@@ -248,7 +301,7 @@ public final class MockConveniosServer {
         + "</soapenv:Body></soapenv:Envelope>";
 
     s.stubFor(post(urlPathEqualTo("/wu"))
-        .withRequestBody(containing("<gat:consultarDatosAdicionales>"))
+        .withRequestBody(containing("<ns2:consultarDatosAdicionales>"))
         .willReturn(xml(consultarDatosAdicionales)));
 
     // 4. Agregar datos adicionales
@@ -277,7 +330,7 @@ public final class MockConveniosServer {
         + "</soapenv:Body></soapenv:Envelope>";
 
     s.stubFor(post(urlPathEqualTo("/wu"))
-        .withRequestBody(containing("<gat:agregarDatosAdicionales>"))
+        .withRequestBody(containing("<ns2:agregarDatosAdicionales>"))
         .willReturn(xml(agregarDatosAdicionales)));
 
     // 5. Confirmar lote
@@ -301,7 +354,7 @@ public final class MockConveniosServer {
         + "</soapenv:Body></soapenv:Envelope>";
 
     s.stubFor(post(urlPathEqualTo("/wu"))
-        .withRequestBody(containing("<gat:confirmarLote>"))
+        .withRequestBody(containing("<ns2:confirmarLote>"))
         .willReturn(xml(confirmarLote)));
 
     // 6. Confirmar directo
@@ -322,7 +375,7 @@ public final class MockConveniosServer {
         + "</soapenv:Body></soapenv:Envelope>";
 
     s.stubFor(post(urlPathEqualTo("/wu"))
-        .withRequestBody(containing("<gat:confirmarDirecto>"))
+        .withRequestBody(containing("<ns2:confirmarDirecto>"))
         .willReturn(xml(confirmarDirecto)));
 
     // 7. Consultar lote
@@ -346,7 +399,7 @@ public final class MockConveniosServer {
         + "</soapenv:Body></soapenv:Envelope>";
 
     s.stubFor(post(urlPathEqualTo("/wu"))
-        .withRequestBody(containing("<gat:consultarLote>"))
+        .withRequestBody(containing("<ns2:consultarLote>"))
         .willReturn(xml(consultarLote)));
 
     // 8. Reimprimir transacción
@@ -366,7 +419,7 @@ public final class MockConveniosServer {
         + "</soapenv:Body></soapenv:Envelope>";
 
     s.stubFor(post(urlPathEqualTo("/wu"))
-        .withRequestBody(containing("<gat:reimprimirTransaccion>"))
+        .withRequestBody(containing("<ns2:reimprimirTransaccion>"))
         .willReturn(xml(reimprimirTransaccion)));
 
     // 9. Anular transacción
@@ -387,7 +440,7 @@ public final class MockConveniosServer {
         + "</soapenv:Body></soapenv:Envelope>";
 
     s.stubFor(post(urlPathEqualTo("/wu"))
-        .withRequestBody(containing("<gat:anularTransaccion>"))
+        .withRequestBody(containing("<ns2:anularTransaccion>"))
         .willReturn(xml(anularTransaccion)));
     }
 
