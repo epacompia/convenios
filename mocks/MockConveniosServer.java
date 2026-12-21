@@ -167,19 +167,6 @@ public final class MockConveniosServer {
     }
 
     private static void configurarWesternUnion(WireMockServer s) {
-        String respuesta = XML_HEADER
-            + "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body>"
-            + "<ns2:buscarProductoResponse xmlns:ns2=\"http://gcr.sepsa.com.ar/wsdl/GatewayService/\">"
-            + "<response><codigoRespuesta>00</codigoRespuesta>"
-            + "<refOperador>REF-OP-1</refOperador><referenciaSigma>REF-PROV-1</referenciaSigma>"
-            + "<descripcionCliente>CLIENTE WU</descripcionCliente>"
-            + "<importe>10.00</importe><moneda>PEN</moneda><estado>OK</estado>"
-            + "</response></ns2:buscarProductoResponse></soap:Body></soap:Envelope>";
-        s.stubFor(post(urlPathEqualTo("/wu"))
-            .willReturn(xml(respuesta)));
-    }
-
-    private static void configurarWesternUnion(WireMockServer s) {
 
     final String NS = "http://gcr.sepsa.com.ar/wsdl/GatewayService/";
 
@@ -402,6 +389,93 @@ public final class MockConveniosServer {
     s.stubFor(post(urlPathEqualTo("/wu"))
         .withRequestBody(containing("<gat:anularTransaccion>"))
         .willReturn(xml(anularTransaccion)));
+    }
+
+
+    private static void configurarUnivContinental(WireMockServer s) {
+
+    // =========================================================
+    // UNIVERSIDAD CONTINENTAL
+    // =========================================================
+
+    // 1. Consulta de deuda
+    String consultaUniversidad = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"Cliente\":\"JUAN PEREZ\","
+        + "\"Datos\":[]"
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagouniversidad/consulta"))
+        .willReturn(okJson(consultaUniversidad)));
+
+    // 2. Pago de deuda
+    String pagoUniversidad = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"NumeroOperacion\":\"OP-20230420-000001\""
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagouniversidad/pago"))
+        .willReturn(okJson(pagoUniversidad)));
+
+    // 3. Extorno de deuda
+    String extornoUniversidad = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"NumeroOperacion\":\"OP-20230420-000001\""
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagouniversidad/extorno"))
+        .willReturn(okJson(extornoUniversidad)));
+
+
+    // =========================================================
+    // CENTRO DE IDIOMAS
+    // =========================================================
+
+    // 4. Consulta de deuda
+    String consultaIdiomas = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"Cliente\":\"JUAN PEREZ\","
+        + "\"Datos\":[]"
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagoidiomas/consulta"))
+        .willReturn(okJson(consultaIdiomas)));
+
+    // 5. Pago de deuda
+    String pagoIdiomas = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"NumeroOperacion\":\"OP-20230420-000001\""
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagoidiomas/pago"))
+        .willReturn(okJson(pagoIdiomas)));
+
+    // 6. Extorno de deuda
+    String extornoIdiomas = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"NumeroOperacion\":\"OP-20230420-000001\""
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagoidiomas/extorno"))
+        .willReturn(okJson(extornoIdiomas)));
     }
 
 
