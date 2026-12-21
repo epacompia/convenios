@@ -179,91 +179,229 @@ public final class MockConveniosServer {
             .willReturn(xml(respuesta)));
     }
 
+    private static void configurarWesternUnion(WireMockServer s) {
 
-private static void configurarUnivContinental(WireMockServer s) {
+    final String NS = "http://gcr.sepsa.com.ar/wsdl/GatewayService/";
 
-    // =========================================================
-    // UNIVERSIDAD CONTINENTAL
-    // =========================================================
+    // 1. Buscar producto
+    String buscarProducto = XML_HEADER
+        + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+        + "xmlns:gat=\"" + NS + "\">"
+        + "<soapenv:Header/><soapenv:Body>"
+        + "<gat:buscarProductoResponse><response>"
+        + "<idAgente>77519999</idAgente>"
+        + "<idLocacion>91234</idLocacion>"
+        + "<caja>C1234</caja>"
+        + "<operador>test</operador>"
+        + "<estado>ACEPTADO</estado>"
+        + "<listaProducto><producto>"
+        + "<idProducto>77520070</idProducto>"
+        + "<descripcion>PRODUCTO DE PRUEBA</descripcion>"
+        + "</producto></listaProducto>"
+        + "</response></gat:buscarProductoResponse>"
+        + "</soapenv:Body></soapenv:Envelope>";
 
-    // 1. Consulta de deuda
-    String consultaUniversidad = "{"
-        + "\"Mensaje\":\"Operación exitosa\","
-        + "\"Codigo\":\"00000\","
-        + "\"CodigoContrato\":\"12345678\","
-        + "\"Cliente\":\"JUAN PEREZ\","
-        + "\"Datos\":[]"
-        + "}";
+    s.stubFor(post(urlPathEqualTo("/wu"))
+        .withRequestBody(containing("<gat:buscarProducto>"))
+        .willReturn(xml(buscarProducto)));
 
-    s.stubFor(post(urlPathEqualTo(
-            "/univcontinental/api/pagouniversidad/consulta"))
-        .willReturn(okJson(consultaUniversidad)));
+    // 2. Consultar transacción
+    String consultarTransaccion = XML_HEADER
+        + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+        + "xmlns:gat=\"" + NS + "\">"
+        + "<soapenv:Header/><soapenv:Body>"
+        + "<gat:consultarTransaccionResponse><response>"
+        + "<idAgente>77519999</idAgente>"
+        + "<idLocacion>91234</idLocacion>"
+        + "<caja>C1234</caja>"
+        + "<operador>test</operador>"
+        + "<estado>ACEPTADO</estado>"
+        + "<idProducto>77520070</idProducto>"
+        + "<fecha>2016-09-26T19:26:27.990-03:00</fecha>"
+        + "<descripcionCliente>CONSUELO LIBERTAD BECERRA DE R</descripcionCliente>"
+        + "<listaOpcion><opcion>"
+        + "<idProducto>77520070</idProducto>"
+        + "<idTransaccion>1474928789158</idTransaccion>"
+        + "<requiereDatosAdicionales>false</requiereDatosAdicionales>"
+        + "<moneda>PEN</moneda>"
+        + "<importe>971.25</importe>"
+        + "<importeMinimo>0.00</importeMinimo>"
+        + "<importeMaximo>1000.00</importeMaximo>"
+        + "<descripcion>201606 CONSUELO LIBERTAD BECERRA DER</descripcion>"
+        + "<importeVariable>false</importeVariable>"
+        + "</opcion></listaOpcion>"
+        + "</response></gat:consultarTransaccionResponse>"
+        + "</soapenv:Body></soapenv:Envelope>";
 
-    // 2. Pago de deuda
-    String pagoUniversidad = "{"
-        + "\"Mensaje\":\"Operación exitosa\","
-        + "\"Codigo\":\"00000\","
-        + "\"CodigoContrato\":\"12345678\","
-        + "\"NumeroOperacion\":\"OP-20230420-000001\""
-        + "}";
+    s.stubFor(post(urlPathEqualTo("/wu"))
+        .withRequestBody(containing("<gat:consultarTransaccion>"))
+        .willReturn(xml(consultarTransaccion)));
 
-    s.stubFor(post(urlPathEqualTo(
-            "/univcontinental/api/pagouniversidad/pago"))
-        .willReturn(okJson(pagoUniversidad)));
+    // 3. Consultar datos adicionales
+    String consultarDatosAdicionales = XML_HEADER
+        + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+        + "xmlns:gat=\"" + NS + "\">"
+        + "<soapenv:Header/><soapenv:Body>"
+        + "<gat:consultarDatosAdicionalesResponse><response>"
+        + "<idAgente>77519999</idAgente>"
+        + "<idLocacion>91234</idLocacion>"
+        + "<caja>C1234</caja>"
+        + "<operador>test</operador>"
+        + "<estado>ACEPTADO</estado>"
+        + "<idProducto>77520070</idProducto>"
+        + "<idTransaccion>1459388074447</idTransaccion>"
+        + "<datosAdicionales><datoAdicional>"
+        + "<descripcion>Nro de documento</descripcion>"
+        + "<tipo>E</tipo>"
+        + "<obligatorio>S</obligatorio>"
+        + "<requiereValidacion>S</requiereValidacion>"
+        + "<longitud>8</longitud>"
+        + "</datoAdicional></datosAdicionales>"
+        + "</response></gat:consultarDatosAdicionalesResponse>"
+        + "</soapenv:Body></soapenv:Envelope>";
 
-    // 3. Extorno de deuda
-    String extornoUniversidad = "{"
-        + "\"Mensaje\":\"Operación exitosa\","
-        + "\"Codigo\":\"00000\","
-        + "\"CodigoContrato\":\"12345678\","
-        + "\"NumeroOperacion\":\"OP-20230420-000001\""
-        + "}";
+    s.stubFor(post(urlPathEqualTo("/wu"))
+        .withRequestBody(containing("<gat:consultarDatosAdicionales>"))
+        .willReturn(xml(consultarDatosAdicionales)));
 
-    s.stubFor(post(urlPathEqualTo(
-            "/univcontinental/api/pagouniversidad/extorno"))
-        .willReturn(okJson(extornoUniversidad)));
+    // 4. Agregar datos adicionales
+    String agregarDatosAdicionales = XML_HEADER
+        + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+        + "xmlns:gat=\"" + NS + "\">"
+        + "<soapenv:Header/><soapenv:Body>"
+        + "<gat:agregarDatosAdicionalesResponse><response>"
+        + "<idAgente>77519999</idAgente>"
+        + "<idLocacion>91234</idLocacion>"
+        + "<caja>C1234</caja>"
+        + "<operador>test</operador>"
+        + "<estado>ACEPTADO</estado>"
+        + "<idProducto>77520070</idProducto>"
+        + "<idTransaccion>1459388074447</idTransaccion>"
+        + "<datosAdicionales><datoAdicional>"
+        + "<descripcion>Nro de documento</descripcion>"
+        + "<tipo>E</tipo>"
+        + "<obligatorio>S</obligatorio>"
+        + "<requiereValidacion>S</requiereValidacion>"
+        + "<valor>35647480</valor>"
+        + "<longitud>8</longitud>"
+        + "</datoAdicional></datosAdicionales>"
+        + "<importe>603.10</importe>"
+        + "</response></gat:agregarDatosAdicionalesResponse>"
+        + "</soapenv:Body></soapenv:Envelope>";
 
+    s.stubFor(post(urlPathEqualTo("/wu"))
+        .withRequestBody(containing("<gat:agregarDatosAdicionales>"))
+        .willReturn(xml(agregarDatosAdicionales)));
 
-    // =========================================================
-    // CENTRO DE IDIOMAS
-    // =========================================================
+    // 5. Confirmar lote
+    String confirmarLote = XML_HEADER
+        + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+        + "xmlns:gat=\"" + NS + "\">"
+        + "<soapenv:Header/><soapenv:Body>"
+        + "<gat:confirmarLoteResponse><response>"
+        + "<idAgente>77519999</idAgente>"
+        + "<idLocacion>91234</idLocacion>"
+        + "<caja>C1234</caja>"
+        + "<operador>test</operador>"
+        + "<estado>ACEPTADO</estado>"
+        + "<idLote>LOT-TEST-0001</idLote>"
+        + "<listaTransaccion><transaccion>"
+        + "<idTransaccion>1474928789158</idTransaccion>"
+        + "<estado>CONFIRMADO</estado>"
+        + "<importe>971.25</importe>"
+        + "</transaccion></listaTransaccion>"
+        + "</response></gat:confirmarLoteResponse>"
+        + "</soapenv:Body></soapenv:Envelope>";
 
-    // 4. Consulta de deuda
-    String consultaIdiomas = "{"
-        + "\"Mensaje\":\"Operación exitosa\","
-        + "\"Codigo\":\"00000\","
-        + "\"CodigoContrato\":\"12345678\","
-        + "\"Cliente\":\"JUAN PEREZ\","
-        + "\"Datos\":[]"
-        + "}";
+    s.stubFor(post(urlPathEqualTo("/wu"))
+        .withRequestBody(containing("<gat:confirmarLote>"))
+        .willReturn(xml(confirmarLote)));
 
-    s.stubFor(post(urlPathEqualTo(
-            "/univcontinental/api/pagoidiomas/consulta"))
-        .willReturn(okJson(consultaIdiomas)));
+    // 6. Confirmar directo
+    String confirmarDirecto = XML_HEADER
+        + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+        + "xmlns:gat=\"" + NS + "\">"
+        + "<soapenv:Header/><soapenv:Body>"
+        + "<gat:confirmarDirectoResponse><response>"
+        + "<idAgente>77519999</idAgente>"
+        + "<idLocacion>91234</idLocacion>"
+        + "<caja>C1234</caja>"
+        + "<operador>test</operador>"
+        + "<estado>ACEPTADO</estado>"
+        + "<idTransaccion>1474928789158</idTransaccion>"
+        + "<estado>CONFIRMADO</estado>"
+        + "<importe>20.00</importe>"
+        + "</response></gat:confirmarDirectoResponse>"
+        + "</soapenv:Body></soapenv:Envelope>";
 
-    // 5. Pago de deuda
-    String pagoIdiomas = "{"
-        + "\"Mensaje\":\"Operación exitosa\","
-        + "\"Codigo\":\"00000\","
-        + "\"CodigoContrato\":\"12345678\","
-        + "\"NumeroOperacion\":\"OP-20230420-000001\""
-        + "}";
+    s.stubFor(post(urlPathEqualTo("/wu"))
+        .withRequestBody(containing("<gat:confirmarDirecto>"))
+        .willReturn(xml(confirmarDirecto)));
 
-    s.stubFor(post(urlPathEqualTo(
-            "/univcontinental/api/pagoidiomas/pago"))
-        .willReturn(okJson(pagoIdiomas)));
+    // 7. Consultar lote
+    String consultarLote = XML_HEADER
+        + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+        + "xmlns:gat=\"" + NS + "\">"
+        + "<soapenv:Header/><soapenv:Body>"
+        + "<gat:consultarLoteResponse><response>"
+        + "<idAgente>77519999</idAgente>"
+        + "<idLocacion>91234</idLocacion>"
+        + "<caja>C1234</caja>"
+        + "<operador>test</operador>"
+        + "<estado>ACEPTADO</estado>"
+        + "<idLote>LOT-TEST-0001</idLote>"
+        + "<listaTransaccion><transaccion>"
+        + "<idTransaccion>1474928789158</idTransaccion>"
+        + "<estado>CONFIRMADO</estado>"
+        + "<importe>971.25</importe>"
+        + "</transaccion></listaTransaccion>"
+        + "</response></gat:consultarLoteResponse>"
+        + "</soapenv:Body></soapenv:Envelope>";
 
-    // 6. Extorno de deuda
-    String extornoIdiomas = "{"
-        + "\"Mensaje\":\"Operación exitosa\","
-        + "\"Codigo\":\"00000\","
-        + "\"CodigoContrato\":\"12345678\","
-        + "\"NumeroOperacion\":\"OP-20230420-000001\""
-        + "}";
+    s.stubFor(post(urlPathEqualTo("/wu"))
+        .withRequestBody(containing("<gat:consultarLote>"))
+        .willReturn(xml(consultarLote)));
 
-    s.stubFor(post(urlPathEqualTo(
-            "/univcontinental/api/pagoidiomas/extorno"))
-        .willReturn(okJson(extornoIdiomas)));
+    // 8. Reimprimir transacción
+    String reimprimirTransaccion = XML_HEADER
+        + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+        + "xmlns:gat=\"" + NS + "\">"
+        + "<soapenv:Header/><soapenv:Body>"
+        + "<gat:reimprimirTransaccionResponse><response>"
+        + "<idAgente>77519999</idAgente>"
+        + "<idLocacion>91234</idLocacion>"
+        + "<caja>C1234</caja>"
+        + "<operador>test</operador>"
+        + "<estado>ACEPTADO</estado>"
+        + "<idTransaccion>1474928789158</idTransaccion>"
+        + "<comprobante>COMPROBANTE-DE-PRUEBA</comprobante>"
+        + "</response></gat:reimprimirTransaccionResponse>"
+        + "</soapenv:Body></soapenv:Envelope>";
+
+    s.stubFor(post(urlPathEqualTo("/wu"))
+        .withRequestBody(containing("<gat:reimprimirTransaccion>"))
+        .willReturn(xml(reimprimirTransaccion)));
+
+    // 9. Anular transacción
+    String anularTransaccion = XML_HEADER
+        + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+        + "xmlns:gat=\"" + NS + "\">"
+        + "<soapenv:Header/><soapenv:Body>"
+        + "<gat:anularTransaccionResponse><response>"
+        + "<idAgente>77519999</idAgente>"
+        + "<idLocacion>91234</idLocacion>"
+        + "<caja>C1234</caja>"
+        + "<operador>test</operador>"
+        + "<estado>ACEPTADO</estado>"
+        + "<idTransaccion>1474928789158</idTransaccion>"
+        + "<idLote>LOT-ANUL-0001</idLote>"
+        + "<estado>ANULADO</estado>"
+        + "</response></gat:anularTransaccionResponse>"
+        + "</soapenv:Body></soapenv:Envelope>";
+
+    s.stubFor(post(urlPathEqualTo("/wu"))
+        .withRequestBody(containing("<gat:anularTransaccion>"))
+        .willReturn(xml(anularTransaccion)));
     }
 
 
