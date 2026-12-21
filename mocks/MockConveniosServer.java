@@ -179,17 +179,93 @@ public final class MockConveniosServer {
             .willReturn(xml(respuesta)));
     }
 
-    private static void configurarUnivContinental(WireMockServer s) {
-        String respuesta = "{\"Codigo\":\"00000\",\"Mensaje\":\"OK\",\"CodigoContrato\":\"12345678\","
-            + "\"Cliente\":\"ALUMNO CONTINENTAL\",\"NumeroOperacion\":\"OP-1\",\"Datos\":["
-            + "{\"FechaCreacion\":\"2026-09-01\",\"FechaVencimiento\":\"2026-10-01\","
-            + "\"Moneda\":\"PEN\",\"Monto\":250.00,\"NumeroDocumento\":\"DOC-1\","
-            + "\"Periodo\":\"2026-10\"}]}";
-        s.stubFor(post(urlPathEqualTo("/univcontinental/api/pagouniversidad/consulta"))
-            .willReturn(okJson(respuesta)));
-        s.stubFor(post(urlPathEqualTo("/univcontinental/api/pagoidiomas/consulta"))
-            .willReturn(okJson(respuesta)));
+
+private static void configurarUnivContinental(WireMockServer s) {
+
+    // =========================================================
+    // UNIVERSIDAD CONTINENTAL
+    // =========================================================
+
+    // 1. Consulta de deuda
+    String consultaUniversidad = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"Cliente\":\"JUAN PEREZ\","
+        + "\"Datos\":[]"
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagouniversidad/consulta"))
+        .willReturn(okJson(consultaUniversidad)));
+
+    // 2. Pago de deuda
+    String pagoUniversidad = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"NumeroOperacion\":\"OP-20230420-000001\""
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagouniversidad/pago"))
+        .willReturn(okJson(pagoUniversidad)));
+
+    // 3. Extorno de deuda
+    String extornoUniversidad = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"NumeroOperacion\":\"OP-20230420-000001\""
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagouniversidad/extorno"))
+        .willReturn(okJson(extornoUniversidad)));
+
+
+    // =========================================================
+    // CENTRO DE IDIOMAS
+    // =========================================================
+
+    // 4. Consulta de deuda
+    String consultaIdiomas = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"Cliente\":\"JUAN PEREZ\","
+        + "\"Datos\":[]"
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagoidiomas/consulta"))
+        .willReturn(okJson(consultaIdiomas)));
+
+    // 5. Pago de deuda
+    String pagoIdiomas = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"NumeroOperacion\":\"OP-20230420-000001\""
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagoidiomas/pago"))
+        .willReturn(okJson(pagoIdiomas)));
+
+    // 6. Extorno de deuda
+    String extornoIdiomas = "{"
+        + "\"Mensaje\":\"Operación exitosa\","
+        + "\"Codigo\":\"00000\","
+        + "\"CodigoContrato\":\"12345678\","
+        + "\"NumeroOperacion\":\"OP-20230420-000001\""
+        + "}";
+
+    s.stubFor(post(urlPathEqualTo(
+            "/univcontinental/api/pagoidiomas/extorno"))
+        .willReturn(okJson(extornoIdiomas)));
     }
+
 
     private static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder xml(String cuerpo) {
         return aResponse().withStatus(200)
