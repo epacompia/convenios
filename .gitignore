@@ -23,3 +23,8 @@ colecciones_json/
 *.ods
 *.csv
 *.txt
+
+# Variables de entorno locales
+.env
+.env.qa
+.env.prod

@@ -62,10 +62,12 @@ public class ConveniosWireMockResource implements QuarkusTestResourceLifecycleMa
         Map<String, String> propiedades = new HashMap<>();
         propiedades.put("convenio.ELSE.url",
             "http://localhost:" + elseServer.port() + "/wApiCobranzaLinea/SCobranza.svc");
-        propiedades.put("convenio.ELECTRO_UCAYALI.url", "http://localhost:" + euServer.port());
+        propiedades.put("convenio.ELECTRO_UCAYALI.url", 
+            "http://localhost:" + euServer.port());
         propiedades.put("convenio.SEAL.url", "http://localhost:" + sealServer.port() + "/seal");
         propiedades.put("convenio.CLARO.url", "http://localhost:" + claroServer.port() + "/mockServiciosClaro");
-        propiedades.put("convenio.UNIVCUSCO.url", "http://localhost:" + ucuscoServer.port() + "/mockRecaudosSoapBinding");
+        propiedades.put("convenio.UNIVCUSCO.url", 
+            "http://localhost:" + ucuscoServer.port() + "/mockRecaudosSoapBinding");
         propiedades.put("convenio.YAGANASTE.url", "http://localhost:" + yaganasteServer.port() + "/mockSigmaService");
         propiedades.put("convenio.MUNICIPALIDAD_CUSCO.url",
             "http://localhost:" + muniCuscoServer.port() + "/api/servicio");

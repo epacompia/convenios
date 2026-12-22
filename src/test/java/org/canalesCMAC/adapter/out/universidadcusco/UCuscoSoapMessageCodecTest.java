@@ -31,11 +31,12 @@ class UCuscoSoapMessageCodecTest {
                 "codigoOficina", "1241",
                 "fechaOperacion", "2026-10-14T10:30:00"), Map.of(), List.of()));
 
+        codec.numeroReferenciaDeuda = "000031058A";
         String xml = codec.construir(peticion).contenido();
 
         assertTrue(xml.contains("<uac:ConsultarDeuda>"));
         assertTrue(xml.contains("<uac:codigoOperacion>1010</uac:codigoOperacion>"));
-        assertTrue(xml.contains("<uac:numeroReferenciaDeuda>123456</uac:numeroReferenciaDeuda>"));
+        assertTrue(xml.contains("<uac:numeroReferenciaDeuda>000031058A</uac:numeroReferenciaDeuda>"));
         assertTrue(xml.contains("<uac:fechaOperacion>20261014</uac:fechaOperacion>"));
         assertTrue(xml.contains("<uac:horaOperacion>103000</uac:horaOperacion>"));
     }

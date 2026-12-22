@@ -65,6 +65,7 @@ public class ElseSoapMessageCodec implements MapeadorOperacion {
         String sobre = SoapSupport.sobrePeticion(namespace, operacion.soap(), operacion.peticion(),
             namespaceDatos, campos);
         String accion = "\"" + baseNamespace() + "ISCobranza/" + operacion.soap() + "\"";
+        LOG.debugf("chucho", accion);
         return new PeticionSalida(sobre, "", CONTENT_TYPE, Map.of("SOAPAction", accion));
     }
 

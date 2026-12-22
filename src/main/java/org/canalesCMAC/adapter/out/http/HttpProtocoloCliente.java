@@ -3,13 +3,26 @@ package org.canalesCMAC.adapter.out.http;
 import java.net.ConnectException;
 import java.net.NoRouteToHostException;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import javax.net.ssl.SSLContext;
+
+import org.apache.camel.CamelContext;
 import org.apache.camel.CamelExecutionException;
 import org.apache.camel.Exchange;
 import org.apache.camel.ProducerTemplate;
+import org.apache.camel.component.http.HttpClientConfigurer;
 import org.apache.camel.http.base.HttpOperationFailedException;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.client5.http.impl.routing.DefaultProxyRoutePlanner;
+import org.apache.hc.client5.http.ssl.NoopHostnameVerifier;
+import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactoryBuilder;
+import org.apache.hc.core5.http.HttpHost;
+import org.apache.hc.core5.ssl.SSLContexts;
+import org.apache.hc.core5.ssl.TrustStrategy;
 import org.canalesCMAC.application.CatalogoCodigosRespuesta;
 import org.canalesCMAC.application.Convenio;
 import org.canalesCMAC.application.ConvenioRegistro;
@@ -18,13 +31,19 @@ import org.canalesCMAC.application.port.ProtocoloCliente;
 import org.canalesCMAC.application.port.RespuestaCruda;
 import org.canalesCMAC.domain.exception.ProveedorException;
 import org.canalesCMAC.infrastructure.logging.RegistroTransacciones;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 
 public abstract class HttpProtocoloCliente implements ProtocoloCliente {
 
     private static final Logger LOG = Logger.getLogger(HttpProtocoloCliente.class);
+    private static final String PROXY_CONFIGURER_BEAN = "proxyHttpClientConfigurer";
+
+    @Inject
+    CamelContext camelContext;
 
     @Inject
     ProducerTemplate producerTemplate;
@@ -37,6 +56,49 @@ public abstract class HttpProtocoloCliente implements ProtocoloCliente {
 
     @Inject
     CatalogoCodigosRespuesta catalogo;
+
+    @ConfigProperty(name = "recaudacion.proxy.enabled", defaultValue = "false")
+    boolean proxyEnabled;
+
+    @ConfigProperty(name = "recaudacion.proxy.host", defaultValue = "10.0.0.132")
+    String proxyHost;
+
+    @ConfigProperty(name = "recaudacion.proxy.port", defaultValue = "8080")
+    int proxyPort;
+
+    @ConfigProperty(name = "recaudacion.ssl.trust-all", defaultValue = "false")
+    boolean sslTrustAll;
+
+    @PostConstruct
+    void registrarProxyConfigurer() {
+        if (camelContext.getRegistry().lookupByName(PROXY_CONFIGURER_BEAN) == null) {
+            HttpClientConfigurer configurer = clientBuilder -> {
+                if (proxyEnabled && proxyHost != null && !proxyHost.isBlank()) {
+                    HttpHost proxy = new HttpHost("http", proxyHost.trim(), proxyPort);
+                    clientBuilder.setRoutePlanner(new DefaultProxyRoutePlanner(proxy));
+                }
+                if (sslTrustAll) {
+                    try {
+                        TrustStrategy aceptarTodos = (chain, authType) -> true;
+                        SSLContext sslContext = SSLContexts.custom()
+                            .loadTrustMaterial(null, aceptarTodos)
+                            .build();
+                        var sslSocketFactory = SSLConnectionSocketFactoryBuilder.create()
+                            .setSslContext(sslContext)
+                            .setHostnameVerifier(NoopHostnameVerifier.INSTANCE)
+                            .build();
+                        var connectionManager = PoolingHttpClientConnectionManagerBuilder.create()
+                            .setSSLSocketFactory(sslSocketFactory)
+                            .build();
+                        clientBuilder.setConnectionManager(connectionManager);
+                    } catch (Exception e) {
+                        LOG.warn("No se pudo configurar SSLContext personalizado", e);
+                    }
+                }
+            };
+            camelContext.getRegistry().bind(PROXY_CONFIGURER_BEAN, HttpClientConfigurer.class, configurer);
+        }
+    }
 
     @Override
     public RespuestaCruda ejecutar(Convenio convenio, PeticionSalida peticion) {
@@ -65,11 +127,22 @@ public abstract class HttpProtocoloCliente implements ProtocoloCliente {
 
     protected String endpoint(Convenio convenio, PeticionSalida peticion) {
         String base = convenio.url() + peticion.ruta();
+        List<String> params = new ArrayList<>();
+
         long timeout = convenio.timeout();
-        if (timeout <= 0) {
+        if (timeout > 0) {
+            params.add("connectTimeout=" + timeout);
+            params.add("soTimeout=" + timeout);
+        }
+
+        if (!esHostLocal(base) && ((proxyEnabled && proxyHost != null && !proxyHost.isBlank()) || sslTrustAll)) {
+            params.add("httpClientConfigurer=#" + PROXY_CONFIGURER_BEAN);
+        }
+
+        if (params.isEmpty()) {
             return base;
         }
-        return base + (base.contains("?") ? "&" : "?") + "connectTimeout=" + timeout + "&soTimeout=" + timeout;
+        return base + (base.contains("?") ? "&" : "?") + String.join("&", params);
     }
 
     private String enviar(Convenio convenio, String url, String contenido, Map<String, Object> encabezados) {
@@ -155,44 +228,47 @@ public abstract class HttpProtocoloCliente implements ProtocoloCliente {
     private static boolean esSinConexion(Throwable causa) {
         Throwable actual = causa;
         while (actual != null) {
-            if (actual instanceof ConnectException
-                || actual instanceof UnknownHostException
-                || actual instanceof NoRouteToHostException) {
-                return true;
-            }
-            actual = actual.getCause();
+        if (actual instanceof ConnectException
+        || actual instanceof UnknownHostException
+        || actual instanceof NoRouteToHostException) {
+        return true;
+        }
+        actual = actual.getCause();
         }
         return false;
-    }
-
-    private boolean esTimeout(Throwable causa) {
+        }
+        private boolean esTimeout(Throwable causa) {
         Throwable actual = causa;
         while (actual != null) {
-            if (actual instanceof java.net.SocketTimeoutException
-                || actual instanceof java.util.concurrent.TimeoutException
-                || actual.getClass().getSimpleName().contains("Timeout")) {
-                return true;
-            }
-            actual = actual.getCause();
+        if (actual instanceof java.net.SocketTimeoutException
+        || actual instanceof java.util.concurrent.TimeoutException
+        || actual.getClass().getSimpleName().contains("Timeout")) {
+        return true;
+        }
+        actual = actual.getCause();
         }
         return false;
-    }
-
-    private void esperar(long delay) {
-        try {
-            Thread.sleep(delay);
-        } catch (InterruptedException interrupcion) {
-            Thread.currentThread().interrupt();
-            throw new ProveedorException(
-                "Reintento interrumpido", ProveedorException.BAD_GATEWAY, false, interrupcion, "31");
         }
-    }
-
-    private static long milisegundos(long inicioNanos) {
+        private void esperar(long delay) {
+        try {
+        Thread.sleep(delay);
+        } catch (InterruptedException interrupcion) {
+        Thread.currentThread().interrupt();
+        throw new ProveedorException(
+        "Reintento interrumpido", ProveedorException.BAD_GATEWAY, false, interrupcion, "31");
+        }
+        }
+        private static long milisegundos(long inicioNanos) {
         return (System.nanoTime() - inicioNanos) / 1_000_000L;
-    }
-
-    private static int longitud(String valor) {
+        }
+        private static int longitud(String valor) {
         return valor == null ? 0 : valor.length();
-    }
-}
+        }
+        private boolean esHostLocal(String url) {
+        String lower = url.toLowerCase();
+        return lower.contains("://localhost")
+        || lower.contains("://127.0.0.1")
+        || lower.contains("://10.")
+        || lower.contains("://192.168.");
+        }
+        }

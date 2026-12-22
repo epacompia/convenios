@@ -39,20 +39,20 @@ public class UCuscoSoapMessageCodec implements MapeadorOperacion {
     private static final Logger LOG = Logger.getLogger(UCuscoSoapMessageCodec.class);
     private static final String CONTENT_TYPE = "text/xml; charset=utf-8";
     private static final String SOAP_NS = "http://schemas.xmlsoap.org/soap/envelope/";
-    private static final String UAC_NS = "http://www.uac.com.pe/";
+    private static final String UAC_NS = "http://www.uac.com.pe";
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("yyyyMMdd");
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HHmmss");
 
     @ConfigProperty(name = "convenio.UNIVCUSCO.codigoBanco", defaultValue = "11")
     String codigoBanco;
 
-    @ConfigProperty(name = "convenio.UNIVCUSCO.codigoConvenio", defaultValue = "1223")
+    @ConfigProperty(name = "convenio.UNIVCUSCO.codigoConvenio", defaultValue = "17019")
     String codigoConvenio;
 
     @ConfigProperty(name = "convenio.UNIVCUSCO.canal", defaultValue = "TF")
     String canal;
 
-    @ConfigProperty(name = "convenio.UNIVCUSCO.codigoOficina", defaultValue = "1241")
+    @ConfigProperty(name = "convenio.UNIVCUSCO.codigoOficina", defaultValue = "0113")
     String codigoOficina;
 
     @ConfigProperty(name = "convenio.UNIVCUSCO.moneda", defaultValue = "PEN")
@@ -61,17 +61,21 @@ public class UCuscoSoapMessageCodec implements MapeadorOperacion {
     @ConfigProperty(name = "convenio.UNIVCUSCO.formaPago", defaultValue = "EF")
     String formaPago;
 
+    @ConfigProperty(name = "convenio.UNIVCUSCO.numeroReferenciaDeuda", defaultValue = "000031058A")
+    String numeroReferenciaDeuda;
+
     @Override
     public Institucion institucion() {
         return Institucion.UNIVCUSCO;
     }
 
-    @Override
+    /*@Override
     public PeticionSalida construir(RecaudacionRequest peticion) {
         LOG.debugf("construyendo SOAP UNIVCUSCO operador=%s", peticion.operador());
         String operacion = operacionSoap(peticion.operador());
-        String codigoOperacion = texto(peticion, Canonico.CODIGO_OPERACION,
-            codigoOperacionPorDefecto(peticion.operador()));
+        //String codigoOperacion = texto(peticion, Canonico.CODIGO_OPERACION,
+        //    codigoOperacionPorDefecto(peticion.operador()));
+        String codigoOperacion = codigoOperacionPorDefecto(peticion.operador());
         String numeroOperacion = texto(peticion, Canonico.NUM_OPERACION,
             ultimos(peticion.cabecera().idTransaccion(), 9));
 
@@ -89,9 +93,9 @@ public class UCuscoSoapMessageCodec implements MapeadorOperacion {
         agregar(xml, "codigoOperacion", codigoOperacion);
         agregar(xml, "numeroOperacion", numeroOperacion);
         agregar(xml, "codigoBanco", texto(peticion, Canonico.CODIGO_BANCO, codigoBanco));
-        agregar(xml, "codigoConvenio", texto(peticion, Canonico.CODIGO_CONVENIO, codigoConvenio));
+        agregar(xml, "codigoConvenio", codigoConvenio);
         agregar(xml, "canalOperacion", texto(peticion, Canonico.CANAL, canal));
-        agregar(xml, "codigoOficina", texto(peticion, Canonico.CODIGO_OFICINA, codigoOficina));
+        agregar(xml, "codigoOficina", codigoOficina);
         agregar(xml, "fechaOperacion", fechaCompacta(peticion, Canonico.FECHA_OPERACION));
         agregar(xml, "horaOperacion", horaCompacta(peticion));
         xml.append("</uac:operacion>");
@@ -108,12 +112,62 @@ public class UCuscoSoapMessageCodec implements MapeadorOperacion {
         xml.append("</soapenv:Body>");
         xml.append("</soapenv:Envelope>");
         return new PeticionSalida(xml.toString(), CONTENT_TYPE);
+    }*/
+
+    @Override
+    public PeticionSalida construir(RecaudacionRequest peticion) {
+        LOG.debugf("construyendo SOAP UNIVCUSCO operador=%s", peticion.operador());
+        String operacion = operacionSoap(peticion.operador());
+        String codigoOperacion = codigoOperacionPorDefecto(peticion.operador());
+        String numeroOperacion = texto(peticion, Canonico.NUM_OPERACION,
+            ultimos(peticion.cabecera().idTransaccion(), 9));
+
+        StringBuilder xml = new StringBuilder();
+        xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+        xml.append("<soapenv:Envelope")
+            .append(" xmlns:soapenv=\"").append(SOAP_NS).append("\"")
+            .append(" xmlns:uac=\"").append(UAC_NS).append("\">");
+        xml.append("<soapenv:Header/>");
+        xml.append("<soapenv:Body>");
+        xml.append("<uac:").append(operacion).append(">");
+        xml.append("<uac:recaudosRq>");
+        xml.append("<uac:cabecera>");
+        xml.append("<uac:operacion>");
+        agregar(xml, "codigoOperacion", codigoOperacion);
+        agregar(xml, "numeroOperacion", numeroOperacion);
+        agregar(xml, "codigoBanco", texto(peticion, Canonico.CODIGO_BANCO, codigoBanco));
+        agregar(xml, "codigoConvenio", codigoConvenio);
+        agregar(xml, "canalOperacion", texto(peticion, Canonico.CANAL, canal));
+        agregar(xml, "codigoOficina", codigoOficina);
+        agregar(xml, "fechaOperacion", fechaCompacta(peticion, Canonico.FECHA_OPERACION));
+        agregar(xml, "horaOperacion", horaCompacta(peticion));
+        xml.append("</uac:operacion>");
+        xml.append("</uac:cabecera>");
+
+        xml.append("<uac:detalle>");
+        xml.append("<uac:transaccion>");
+        detalle(peticion, xml);
+        xml.append("</uac:transaccion>");
+        xml.append("</uac:detalle>");
+
+        xml.append("</uac:recaudosRq>");
+        xml.append("</uac:").append(operacion).append(">");
+        xml.append("</soapenv:Body>");
+        xml.append("</soapenv:Envelope>");
+
+        String soapAction = "\"" + UAC_NS + "/IServicioCaja/" + operacion + "\"";
+        return new PeticionSalida(
+            xml.toString(),
+            "",
+            CONTENT_TYPE,
+            java.util.Map.of("SOAPAction", soapAction)
+        );
     }
 
+    
     private void detalle(RecaudacionRequest peticion, StringBuilder xml) {
         switch (peticion.operador()) {
-            case CONSULTA_DEUDA -> agregar(xml, "numeroReferenciaDeuda",
-                texto(peticion, Canonico.NUMERO_REFERENCIAL_DEUDA, null));
+            case CONSULTA_DEUDA -> agregar(xml, "numeroReferenciaDeuda", numeroReferenciaDeuda);
             case CONSULTA_DEUDA_ORDINARIO -> {
                 agregar(xml, "tipoDocumentoCliente",
                     texto(peticion, Canonico.TIPO_DOCUMENTO_CLIENTE, null));
