@@ -7,9 +7,10 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 
+import org.canalesCMAC.adapter.out.unsaac.AesCifrado;
+
 /**
- * Servidor de mocks para los 10 convenios sin servicio real.
- * UNSAAC y PAYTOPERU NO se mockean aqui (usan sus URLs reales).
+ * Servidor de mocks para todos los convenios en modo local (perfil dev,mock).
  *
  * Uso: java -cp "wiremock-jre8-standalone.jar;mocks/classes" MockConveniosServer [puerto]
  */
@@ -31,12 +32,14 @@ public final class MockConveniosServer {
         configurarYaGanaste(servidor);
         configurarMunicipalidadCusco(servidor);
         configurarWesternUnion(servidor);
+        configurarUnsAac(servidor);
+        configurarPayToPeru(servidor);
         configurarUnivContinental(servidor);
 
         System.out.println("Mocks de convenios escuchando en http://localhost:" + puerto);
         System.out.println("Convenios mockeados: ELSE, ELECTRO_UCAYALI, SEAL, CLARO, UNIVCUSCO, "
-            + "YAGANASTE, MUNICIPALIDAD_CUSCO, WESTERN_UNION, UNIVCONTINENTAL_UNIVERSIDAD, "
-            + "UNIVCONTINENTAL_CIDIOMAS");
+            + "YAGANASTE, MUNICIPALIDAD_CUSCO, WESTERN_UNION, UNSAAC, PAYTOPERU, "
+            + "UNIVCONTINENTAL_UNIVERSIDAD, UNIVCONTINENTAL_CIDIOMAS");
         Runtime.getRuntime().addShutdownHook(new Thread(servidor::stop));
         Thread.currentThread().join();
     }
@@ -444,6 +447,59 @@ public final class MockConveniosServer {
         .willReturn(xml(anularTransaccion)));
     }
 
+
+    private static void configurarUnsAac(WireMockServer s) {
+        String clave = System.getenv("UNSAAC_CLAVE_CIFRADO");
+        if (clave == null || clave.isBlank()) {
+            clave = "_aaaae00th@h%h1234";
+        }
+        String consulta = "{\"codigo_transaccion\":\"O-000000001760986\","
+            + "\"keymerchant\":\"20172474501\",\"importe\":\"300.50\",\"items\":1,"
+            + "\"moneda\":\"1\",\"email\":\"171879@unsaac.edu.pe\","
+            + "\"codigo_cliente\":\"435623\",\"nombres\":\"CASTRO-REYNA-DAVID\","
+            + "\"descripcion\":\"Matricula pregrado 2022-2\",\"ccp\":\"10012\","
+            + "\"conceptos\":[{\"nro\":1,\"codigo\":\"116\","
+            + "\"descripcion\":\"Certificacion\",\"valor\":\"20.00\"}]}";
+        s.stubFor(post(urlPathEqualTo("/demo-recaudacion/SRVPPConsultaDetallePagoCC"))
+            .willReturn(json(envelope(true, null, "M02", AesCifrado.cifrar(consulta, clave)))));
+
+        String pago = "{\"codigo_transaccion\":\"O-000000001760986\","
+            + "\"codigo_pago\":\"V-000000000208456\",\"clave\":\"23300\","
+            + "\"estado\":\"correcto\",\"mensaje\":\"\"}";
+        s.stubFor(post(urlPathEqualTo("/demo-recaudacion/SRVPPGuardarPagoCC"))
+            .willReturn(json(envelope(true, null, "M02", AesCifrado.cifrar(pago, clave)))));
+
+        s.stubFor(post(urlPathEqualTo("/demo-recaudacion/SRVPPVerificarPagoCC"))
+            .willReturn(json(envelope(true, null, "M02", null))));
+
+        s.stubFor(post(urlPathEqualTo("/demo-recaudacion/SRVPPConfirmarPagoCC"))
+            .willReturn(json(envelope(true, null, "M02", null))));
+    }
+
+    private static void configurarPayToPeru(WireMockServer s) {
+        String respuesta = "{\"berror\":false,\"cmensaje\":\"OK\",\"ncodigo_pago\":123,"
+            + "\"cnro_documento\":\"12345678\",\"cnombres\":\"JUAN\",\"capellidos\":\"PEREZ\","
+            + "\"cemail\":\"juan@example.com\",\"nimporte\":10.5,\"nmoneda\":1,\"cconcepto\":\"RECIBO\"}";
+        s.stubFor(post(urlPathEqualTo("/cmac/consulta_pago"))
+            .willReturn(okJson(respuesta)));
+        s.stubFor(post(urlPathEqualTo("/cmac/notificacion_pago"))
+            .willReturn(okJson(respuesta)));
+        s.stubFor(post(urlPathEqualTo("/cmac/confirmacion_pago"))
+            .willReturn(okJson(respuesta)));
+    }
+
+    private static String envelope(boolean exito, String mensaje, String codresp, String objeto) {
+        return "{\"exito\":" + exito + ",\"mensaje\":"
+            + (mensaje == null ? "null" : "\"" + mensaje + "\"")
+            + ",\"codresp\":\"" + codresp + "\",\"objeto\":"
+            + (objeto == null ? "null" : "\"" + objeto + "\"") + "}";
+    }
+
+    private static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder json(String cuerpo) {
+        return aResponse().withStatus(200)
+            .withHeader("Content-Type", "application/json")
+            .withBody(cuerpo);
+    }
 
     private static void configurarUnivContinental(WireMockServer s) {
 

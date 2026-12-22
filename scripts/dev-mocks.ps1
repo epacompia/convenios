@@ -40,7 +40,9 @@ if (-not (Test-Puerto 8099)) {
         exit 1
     }
     New-Item -ItemType Directory -Force -Path (Join-Path $root 'mocks\classes') | Out-Null
-    & javac -cp $jar -d (Join-Path $root 'mocks\classes') (Join-Path $root 'mocks\MockConveniosServer.java')
+    & javac -cp $jar -d (Join-Path $root 'mocks\classes') `
+        (Join-Path $root 'src\main\java\org\canalesCMAC\adapter\out\unsaac\AesCifrado.java') `
+        (Join-Path $root 'mocks\MockConveniosServer.java')
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     $mockProcess = Start-Process -FilePath 'java' `
